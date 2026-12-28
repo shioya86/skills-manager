@@ -4,9 +4,20 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"os"
 
 	"go.yaml.in/yaml/v3"
 )
+
+// Skill は、フォルダで見つかったスキル 1 つ分の情報。
+// Name はフォルダの名前、Path はそのフォルダの場所。
+// MetaErr は、SKILL.md から Meta を読めなかった理由で、読めたときは nil。
+type Skill struct {
+	Name    string
+	Path    string
+	Meta    Meta
+	MetaErr error
+}
 
 // Meta は、SKILL.md の先頭（--- で挟んだ YAML）に書かれた情報のうち、skm が使うもの。
 type Meta struct {
@@ -33,4 +44,14 @@ func ParseMeta(data []byte) (Meta, error) {
 	}
 
 	return meta, nil
+}
+
+// readMeta は、path にある SKILL.md を読み、Meta を返す。
+func readMeta(path string) (Meta, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return Meta{}, err
+	}
+
+	return ParseMeta(data)
 }

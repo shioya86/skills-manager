@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func addSkill(t *testing.T, dir, name string) {
+func addSkill(t *testing.T, dir, name, content string) {
 	t.Helper()
 	skillDir := filepath.Join(dir, name)
 
@@ -16,9 +16,17 @@ func addSkill(t *testing.T, dir, name string) {
 		t.Fatal(err)
 	}
 
-	if err := os.WriteFile(filepath.Join(skillDir, "SKILL.md"), nil, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(skillDir, "SKILL.md"), []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func names(skills []Skill) []string {
+	results := []string{}
+	for _, s := range skills {
+		results = append(results, s.Name)
+	}
+	return results
 }
 
 func addNonSkill(t *testing.T, dir, name string) {
@@ -33,7 +41,7 @@ func addNonSkill(t *testing.T, dir, name string) {
 func TestScan(t *testing.T) {
 	dir := t.TempDir()
 
-	addSkill(t, dir, "my-skill")
+	addSkill(t, dir, "my-skill", "")
 	addNonSkill(t, dir, "non-skill")
 
 	got, err := Scan(dir)
@@ -43,7 +51,7 @@ func TestScan(t *testing.T) {
 
 	want := []string{"my-skill"}
 
-	require.Equal(t, want, got)
+	require.Equal(t, want, names(got))
 }
 
 func TestScanFollowsSymlink(t *testing.T) {
@@ -51,7 +59,7 @@ func TestScanFollowsSymlink(t *testing.T) {
 	dir := t.TempDir()
 
 	// スキル本体の作成
-	addSkill(t, store, "linked")
+	addSkill(t, store, "linked", "")
 
 	// スキルの管理Dirにリンクの作成
 	err := os.Symlink(filepath.Join(store, "linked"), filepath.Join(dir, "linked"))
@@ -66,7 +74,7 @@ func TestScanFollowsSymlink(t *testing.T) {
 
 	want := []string{"linked"}
 
-	require.Equal(t, want, got)
+	require.Equal(t, want, names(got))
 }
 
 func TestScanMissingDir(t *testing.T) {
@@ -76,7 +84,7 @@ func TestScanMissingDir(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want := []string{}
+	want := []Skill{}
 
 	require.Equal(t, want, got)
 }
@@ -88,5 +96,30 @@ func TestScanNoSkills(t *testing.T) {
 	got, err := Scan(dir)
 
 	require.NoError(t, err)
-	require.Equal(t, []string{}, got)
+	require.Equal(t, []Skill{}, got)
+}
+
+func TestScanReadsMeta(t *testing.T) {
+	dir := t.TempDir()
+	addSkill(t, dir, "my-skill", "---\nname: my-skill\ndescription: 説明です\n---\n")
+
+	got, err := Scan(dir)
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+
+	require.Equal(t, filepath.Join(dir, "my-skill"), got[0].Path)
+	require.Equal(t, "説明です", got[0].Meta.Description)
+	require.NoError(t, got[0].MetaErr)
+}
+
+func TestScanKeepsBrokenSkill(t *testing.T) {
+	dir := t.TempDir()
+	addSkill(t, dir, "broken", "# 先頭がない\n")
+	addSkill(t, dir, "good", "---\nname: good\ndescription: 読める\n---\n")
+
+	got, err := Scan(dir)
+	require.NoError(t, err)
+	require.Equal(t, []string{"broken", "good"}, names(got))
+	require.Error(t, got[0].MetaErr)
+	require.NoError(t, got[1].MetaErr)
 }
