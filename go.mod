@@ -1,4 +1,4 @@
-module github.com/shioya86/skm
+module github.com/shioya86/skills-manager
 
 go 1.26.5
 
