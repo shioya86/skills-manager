@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/shioya86/skm/internal/cli"
+	"github.com/shioya86/skills-manager/internal/cli"
 )
 
 func main() {
