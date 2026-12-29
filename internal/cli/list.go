@@ -28,9 +28,7 @@ func newListCommand() *cobra.Command {
 				return err
 			}
 
-			printList(cmd.OutOrStdout(), agents, entries)
-
-			return nil
+			return printList(cmd.OutOrStdout(), agents, entries)
 		},
 	}
 }
