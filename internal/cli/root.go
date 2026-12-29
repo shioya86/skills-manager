@@ -7,7 +7,7 @@ const version = "0.1.0-dev"
 
 // NewRootCommand は skm の命令の入口を作る。
 func NewRootCommand() *cobra.Command {
-	return &cobra.Command{
+	root := &cobra.Command{
 		Use:           "skm",
 		Short:         "AI エージェントのスキルをパッケージのように管理する",
 		Version:       version,
@@ -18,4 +18,7 @@ func NewRootCommand() *cobra.Command {
 			return cmd.Help()
 		},
 	}
+	root.AddCommand(newListCommand())
+
+	return root
 }
