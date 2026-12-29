@@ -5,21 +5,9 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/shioya86/skills-manager/internal/skilltest"
 	"github.com/stretchr/testify/require"
 )
-
-func addSkill(t *testing.T, dir, name, content string) {
-	t.Helper()
-	skillDir := filepath.Join(dir, name)
-
-	if err := os.MkdirAll(skillDir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := os.WriteFile(filepath.Join(skillDir, "SKILL.md"), []byte(content), 0o644); err != nil {
-		t.Fatal(err)
-	}
-}
 
 func names(skills []Skill) []string {
 	results := []string{}
@@ -41,7 +29,7 @@ func addNonSkill(t *testing.T, dir, name string) {
 func TestScan(t *testing.T) {
 	dir := t.TempDir()
 
-	addSkill(t, dir, "my-skill", "")
+	skilltest.AddSkill(t, dir, "my-skill", "")
 	addNonSkill(t, dir, "non-skill")
 
 	got, err := Scan(dir)
@@ -59,7 +47,7 @@ func TestScanFollowsSymlink(t *testing.T) {
 	dir := t.TempDir()
 
 	// スキル本体の作成
-	addSkill(t, store, "linked", "")
+	skilltest.AddSkill(t, store, "linked", "")
 
 	// スキルの管理Dirにリンクの作成
 	err := os.Symlink(filepath.Join(store, "linked"), filepath.Join(dir, "linked"))
@@ -101,7 +89,7 @@ func TestScanNoSkills(t *testing.T) {
 
 func TestScanReadsMeta(t *testing.T) {
 	dir := t.TempDir()
-	addSkill(t, dir, "my-skill", "---\nname: my-skill\ndescription: 説明です\n---\n")
+	skilltest.AddSkill(t, dir, "my-skill", "---\nname: my-skill\ndescription: 説明です\n---\n")
 
 	got, err := Scan(dir)
 	require.NoError(t, err)
@@ -114,8 +102,8 @@ func TestScanReadsMeta(t *testing.T) {
 
 func TestScanKeepsBrokenSkill(t *testing.T) {
 	dir := t.TempDir()
-	addSkill(t, dir, "broken", "# 先頭がない\n")
-	addSkill(t, dir, "good", "---\nname: good\ndescription: 読める\n---\n")
+	skilltest.AddSkill(t, dir, "broken", "# 先頭がない\n")
+	skilltest.AddSkill(t, dir, "good", "---\nname: good\ndescription: 読める\n---\n")
 
 	got, err := Scan(dir)
 	require.NoError(t, err)
