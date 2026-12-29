@@ -3,7 +3,6 @@ package cli
 import (
 	"fmt"
 	"io"
-	"os"
 	"text/tabwriter"
 
 	"github.com/shioya86/skills-manager/internal/agent"
@@ -17,13 +16,8 @@ func newListCommand() *cobra.Command {
 		Short: "スキルの一覧を表示する",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			home, err := os.UserHomeDir()
-			if err != nil {
-				return err
-			}
+			agents, entries, err := load()
 
-			agents := agent.Detect(home)
-			entries, err := inventory.Collect(agents)
 			if err != nil {
 				return err
 			}
