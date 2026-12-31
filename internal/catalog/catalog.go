@@ -24,11 +24,8 @@ type Catalog struct {
 // ManagedSkill は台帳の 1 件。スキルの本体ではなく、管理のための記録だけを持つ。
 // 有効か退避中かは端末ごとに違うため、ここには持たない。
 type ManagedSkill struct {
-	Source         *Source `json:"source,omitempty"`
-	ContentHash    string  `json:"contentHash,omitempty"`
-	Pinned         bool    `json:"pinned,omitempty"`
-	PreviousCommit string  `json:"previousCommit,omitempty"`
-	ForkedFrom     *Fork   `json:"forkedFrom,omitempty"`
+	Source      *Source `json:"source,omitempty"`
+	ContentHash string  `json:"contentHash,omitempty"`
 }
 
 // Updatable は、入手元から更新できるスキルかを返す。
@@ -41,14 +38,6 @@ type Source struct {
 	Repo   string `json:"repo"`
 	Path   string `json:"path"`
 	Ref    string `json:"ref"`
-	Commit string `json:"commit"`
-}
-
-// Fork は、コピーして自作にしたスキルのコピー元。
-type Fork struct {
-	Name   string `json:"name"`
-	Repo   string `json:"repo"`
-	Path   string `json:"path"`
 	Commit string `json:"commit"`
 }
 
@@ -149,9 +138,6 @@ func (c *Catalog) Validate() error {
 
 func (s ManagedSkill) validate() error {
 	if s.Source == nil {
-		if s.Pinned || s.PreviousCommit != "" {
-			return errors.New("pinned と previousCommit は、入手元のあるスキルだけが持てます")
-		}
 		return nil
 	}
 
@@ -160,9 +146,6 @@ func (s ManagedSkill) validate() error {
 	}
 	if s.ContentHash == "" {
 		return errors.New("入手元のあるスキルには contentHash が要ります")
-	}
-	if s.ForkedFrom != nil {
-		return errors.New("forkedFrom は、入手元のないスキルだけが持てます")
 	}
 	return nil
 }

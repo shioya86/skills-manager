@@ -16,10 +16,7 @@ func TestSaveAndLoad(t *testing.T) {
 	want.Skills["my-review"] = ManagedSkill{}
 	want.Skills["git-commit"] = ManagedSkill{
 		Source:      &Source{Repo: "owner/repo", Path: "skills/git-commit", Ref: "main", Commit: "abc"},
-		ContentHash: "sha256:00", Pinned: true, PreviousCommit: "def",
-	}
-	want.Skills["my-commit"] = ManagedSkill{
-		ForkedFrom: &Fork{Name: "git-commit", Repo: "owner/repo", Path: "skills/git-commit", Commit: "abc"},
+		ContentHash: "sha256:00",
 	}
 	want.Skills["found"] = ManagedSkill{ContentHash: "sha256:11"}
 	for range 2 { // 2 回目は上書き
@@ -42,15 +39,13 @@ func TestSaveAndLoad(t *testing.T) {
 
 func TestLoadRejects(t *testing.T) {
 	cases := map[string]struct{ json, want string }{
-		"新しい形":     {`{"version":2,"skills":{},"modes":{}}`, "skm を更新"},
-		"番号なし":     {`{"skills":{}}`, "形の番号"},
-		"知らない項目":   {`{"version":1,"skills":{},"x":1}`, "unknown field"},
-		"余分な内容":    {`{"version":1,"skills":{}} {}`, "JSON"},
-		"入手元が不足":   {`{"version":1,"skills":{"a":{"contentHash":"h","source":{"repo":"r","path":"p","ref":"m"}}}}`, "commit が要ります"},
-		"ハッシュなし":   {`{"version":1,"skills":{"a":{"source":{"repo":"r","path":"p","ref":"m","commit":"c"}}}}`, "contentHash が要ります"},
-		"外へ出る名前":   {`{"version":1,"skills":{"../a":{}}}`, "名前"},
-		"入手元なしで固定": {`{"version":1,"skills":{"a":{"pinned":true}}}`, "入手元のあるスキルだけ"},
-		"入手元とコピー元": {`{"version":1,"skills":{"a":{"contentHash":"h","source":{"repo":"r","path":"p","ref":"m","commit":"c"},"forkedFrom":{"name":"b","repo":"r","path":"p","commit":"c"}}}}`, "入手元のないスキルだけ"},
+		"新しい形":   {`{"version":2,"skills":{},"modes":{}}`, "skm を更新"},
+		"番号なし":   {`{"skills":{}}`, "形の番号"},
+		"知らない項目": {`{"version":1,"skills":{},"x":1}`, "unknown field"},
+		"余分な内容":  {`{"version":1,"skills":{}} {}`, "JSON"},
+		"入手元が不足": {`{"version":1,"skills":{"a":{"contentHash":"h","source":{"repo":"r","path":"p","ref":"m"}}}}`, "commit が要ります"},
+		"ハッシュなし": {`{"version":1,"skills":{"a":{"source":{"repo":"r","path":"p","ref":"m","commit":"c"}}}}`, "contentHash が要ります"},
+		"外へ出る名前": {`{"version":1,"skills":{"../a":{}}}`, "名前"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
