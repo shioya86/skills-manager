@@ -89,3 +89,14 @@ func TestAdd(t *testing.T) {
 		"my-skill": {Source: source, ContentHash: "前"},
 	}, c.Skills)
 }
+
+func TestRemove(t *testing.T) {
+	c := New()
+	require.NoError(t, c.Add("first", nil, "hash"))
+	require.NoError(t, c.Add("second", nil, "hash"))
+
+	c.Remove("first")
+
+	require.NotContains(t, c.Skills, "first")
+	require.Contains(t, c.Skills, "second")
+}
