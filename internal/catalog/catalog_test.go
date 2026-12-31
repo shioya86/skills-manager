@@ -13,15 +13,15 @@ import (
 func TestSaveAndLoad(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "catalog.json")
 	want := New()
-	want.Skills["my-review"] = Skill{}
-	want.Skills["git-commit"] = Skill{
+	want.Skills["my-review"] = ManagedSkill{}
+	want.Skills["git-commit"] = ManagedSkill{
 		Source:      &Source{Repo: "owner/repo", Path: "skills/git-commit", Ref: "main", Commit: "abc"},
 		ContentHash: "sha256:00", Pinned: true, PreviousCommit: "def",
 	}
-	want.Skills["my-commit"] = Skill{
+	want.Skills["my-commit"] = ManagedSkill{
 		ForkedFrom: &Fork{Name: "git-commit", Repo: "owner/repo", Path: "skills/git-commit", Commit: "abc"},
 	}
-	want.Skills["found"] = Skill{ContentHash: "sha256:11"}
+	want.Skills["found"] = ManagedSkill{ContentHash: "sha256:11"}
 	for range 2 { // 2 回目は上書き
 		if err := want.Save(path); err != nil {
 			t.Fatal(err)
@@ -73,7 +73,7 @@ func TestSaveKeepsFileWhenInvalid(t *testing.T) {
 	}
 	before, _ := os.ReadFile(path)
 	bad := New()
-	bad.Skills["a"] = Skill{Source: &Source{}}
+	bad.Skills["a"] = ManagedSkill{Source: &Source{}}
 	if err := bad.Save(path); err == nil {
 		t.Fatal("規則に合わない台帳を書けてしまった")
 	}
@@ -85,15 +85,15 @@ func TestSaveKeepsFileWhenInvalid(t *testing.T) {
 
 func TestAdd(t *testing.T) {
 	c := New()
-	first := Skill{ContentHash: "前"}
+	first := ManagedSkill{ContentHash: "前"}
 
 	require.NoError(t, c.Add("my-skill", first))
-	require.ErrorContains(t, c.Add("my-skill", Skill{ContentHash: "後"}), "すでに")
+	require.ErrorContains(t, c.Add("my-skill", ManagedSkill{ContentHash: "後"}), "すでに")
 
-	require.Equal(t, map[string]Skill{"my-skill": first}, c.Skills)
+	require.Equal(t, map[string]ManagedSkill{"my-skill": first}, c.Skills)
 }
 
 func TestUpdatable(t *testing.T) {
-	require.True(t, Skill{Source: &Source{}}.Updatable())
-	require.False(t, Skill{}.Updatable())
+	require.True(t, ManagedSkill{Source: &Source{}}.Updatable())
+	require.False(t, ManagedSkill{}.Updatable())
 }

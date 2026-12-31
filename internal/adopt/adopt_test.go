@@ -33,7 +33,7 @@ func TestRegister(t *testing.T) {
 
 	require.NoError(t, Register(c, installed, nil))
 
-	require.Equal(t, map[string]catalog.Skill{
+	require.Equal(t, map[string]catalog.ManagedSkill{
 		"my-skill": {ContentHash: want},
 	}, c.Skills)
 	require.NoError(t, c.Validate())
@@ -71,7 +71,7 @@ func TestRegisterStopsWhenContentDiffers(t *testing.T) {
 
 func TestRegisterStopsWhenAlreadyRegistered(t *testing.T) {
 	c := catalog.New()
-	before := catalog.Skill{ContentHash: "前の値"}
+	before := catalog.ManagedSkill{ContentHash: "前の値"}
 	c.Skills["my-skill"] = before
 	installed := newInstalled(t, map[string]string{agent.IDClaudeCode: "本文"})
 

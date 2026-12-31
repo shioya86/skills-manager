@@ -17,12 +17,13 @@ const FormatVersion = 1
 
 // Catalog は台帳の全体。Skills のキーはスキルの名前。
 type Catalog struct {
-	Version int              `json:"version"`
-	Skills  map[string]Skill `json:"skills"`
+	Version int                     `json:"version"`
+	Skills  map[string]ManagedSkill `json:"skills"`
 }
 
-// Skill は台帳の 1 件。有効か退避中かは端末ごとに違うため、ここには持たない。
-type Skill struct {
+// ManagedSkill は台帳の 1 件。スキルの本体ではなく、管理のための記録だけを持つ。
+// 有効か退避中かは端末ごとに違うため、ここには持たない。
+type ManagedSkill struct {
 	Source         *Source `json:"source,omitempty"`
 	ContentHash    string  `json:"contentHash,omitempty"`
 	Pinned         bool    `json:"pinned,omitempty"`
@@ -31,7 +32,7 @@ type Skill struct {
 }
 
 // Updatable は、入手元から更新できるスキルかを返す。
-func (s Skill) Updatable() bool {
+func (s ManagedSkill) Updatable() bool {
 	return s.Source != nil
 }
 
@@ -53,11 +54,11 @@ type Fork struct {
 
 // New は空の台帳を作る。
 func New() *Catalog {
-	return &Catalog{Version: FormatVersion, Skills: map[string]Skill{}}
+	return &Catalog{Version: FormatVersion, Skills: map[string]ManagedSkill{}}
 }
 
 // Add は、スキルを台帳に足す。同じ名前がすでにあれば、変えずにエラーを返す。
-func (c *Catalog) Add(name string, s Skill) error {
+func (c *Catalog) Add(name string, s ManagedSkill) error {
 	if _, ok := c.Skills[name]; ok {
 		return fmt.Errorf("スキル %s は、すでに管理に入っています", name)
 	}
@@ -92,7 +93,7 @@ func Load(path string) (*Catalog, error) {
 		return nil, fmt.Errorf("台帳 %s の終わりに余分な内容があります", path)
 	}
 	if c.Skills == nil {
-		c.Skills = map[string]Skill{}
+		c.Skills = map[string]ManagedSkill{}
 	}
 	if err := c.Validate(); err != nil {
 		return nil, err
@@ -146,7 +147,7 @@ func (c *Catalog) Validate() error {
 	return errors.Join(errs...)
 }
 
-func (s Skill) validate() error {
+func (s ManagedSkill) validate() error {
 	if s.Source == nil {
 		if s.Pinned || s.PreviousCommit != "" {
 			return errors.New("pinned と previousCommit は、入手元のあるスキルだけが持てます")
