@@ -113,3 +113,34 @@ func TestEnableAlreadyEnabled(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, after, len(before), "設定ファイルが作られた")
 }
+
+func TestDisableBrokenSettings(t *testing.T) {
+	useTempHome(t)
+	claudeSkill := addClaudeSkill(t, "my-skill", "本文")
+	addCodexSkill(t, "my-skill", "本文")
+	breakCodexSettings(t)
+
+	_, err := runSkm("disable", "my-skill")
+	require.ErrorContains(t, err, "読み取れません")
+
+	s, err := claudecode.Load(claudeAgent(t).ConfigDir)
+	require.NoError(t, err)
+	require.False(t, s.IsDisabled(claudeSkill), "片方だけオフになった")
+}
+
+func TestEnableBrokenSettings(t *testing.T) {
+	useTempHome(t)
+	claudeSkill := addClaudeSkill(t, "my-skill", "本文")
+	addCodexSkill(t, "my-skill", "本文")
+	before := &claudecode.Settings{}
+	before.Disable(claudeSkill)
+	require.NoError(t, before.Save(claudeAgent(t).ConfigDir))
+	breakCodexSettings(t)
+
+	_, err := runSkm("enable", "my-skill")
+	require.ErrorContains(t, err, "読み取れません")
+
+	after, err := claudecode.Load(claudeAgent(t).ConfigDir)
+	require.NoError(t, err)
+	require.True(t, after.IsDisabled(claudeSkill), "片方だけオンになった")
+}

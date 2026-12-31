@@ -32,12 +32,9 @@ func newListCommand() *cobra.Command {
 				return err
 			}
 
-			settingsByAgent := map[string]settings{}
-			for _, a := range agents {
-				settingsByAgent[a.ID], err = loadSettings(a)
-				if err != nil {
-					return err
-				}
+			settingsByAgent, err := loadSettings(agents)
+			if err != nil {
+				return err
 			}
 
 			return printList(cmd.OutOrStdout(), agents, entries, c, settingsByAgent)

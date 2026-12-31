@@ -30,12 +30,14 @@ func newDisableCommand() *cobra.Command {
 
 // disable は、agents の設定で、スキルをオフにする。
 func disable(agents []agent.Agent, found inventory.FoundSkill) error {
+	// 読めない設定があるときに片方だけ変わらないよう、先に全部読む。
+	settingsByAgent, err := loadSettings(agents)
+	if err != nil {
+		return err
+	}
+
 	for _, a := range agents {
-		sk := found.ByAgent[a.ID]
-		s, err := loadSettings(a)
-		if err != nil {
-			return err
-		}
+		s, sk := settingsByAgent[a.ID], found.ByAgent[a.ID]
 		if s.IsDisabled(sk) {
 			continue
 		}

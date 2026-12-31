@@ -66,6 +66,13 @@ func addCodexSkill(t *testing.T, name, content string) skill.Skill {
 	return skill.Skill{Name: name, Path: filepath.Join(dir, name)}
 }
 
+// breakCodexSettings は、Codex の設定ファイルを、読めない中身にする。
+func breakCodexSettings(t *testing.T) {
+	t.Helper()
+	path := filepath.Join(codexAgent(t).ConfigDir, "config.toml")
+	require.NoError(t, os.WriteFile(path, []byte("model ="), 0o644))
+}
+
 // runSkm は、ターミナルで skm を実行するのと同じことをし、表示された文を返す。
 // 例：runSkm("disable", "my-skill") は、skm disable my-skill と同じ。
 func runSkm(args ...string) (string, error) {
