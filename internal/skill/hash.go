@@ -18,7 +18,6 @@ func Hash(dir string) (string, error) {
 	total := sha256.New()
 
 	// ファイルやフォルダを見つけるたびに、渡した関数を呼ぶ。
-	// filepath.WalkDir は、dir がリンクだと中に入らないため使わない。
 	// https://pkg.go.dev/io/fs#WalkDir
 	err := fs.WalkDir(fsys, ".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
