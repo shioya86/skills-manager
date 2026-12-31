@@ -21,7 +21,8 @@ const (
 //
 //	{
 //	  "skillOverrides": {
-//	    "my-skill": "off"
+//	    "skill-a": "off",
+//	    "skill-b": "off"
 //	  },
 //	  "hooks": { … }
 //	}

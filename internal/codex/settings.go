@@ -20,7 +20,11 @@ const fileName = "config.toml"
 //	model = "…"
 //
 //	[[skills.config]]
-//	name = "my-skill"
+//	name = "skill-a"
+//	enabled = false
+//
+//	[[skills.config]]
+//	name = "skill-b"
 //	enabled = false
 //
 // https://developers.openai.com/codex/skills
