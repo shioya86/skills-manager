@@ -19,3 +19,14 @@ func AddSkill(t *testing.T, dir, name, content string) {
 		t.Fatal(err)
 	}
 }
+
+// FakeGh は、本物の gh の代わりに、シェルスクリプトの script が動くようにする。
+func FakeGh(t *testing.T, script string) {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "gh"), []byte("#!/bin/sh\n"+script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// PATH の先頭にあるものが、先に使われる。
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+}

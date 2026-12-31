@@ -29,12 +29,9 @@ type ManagedSkill struct {
 	ContentHash string  `json:"contentHash,omitempty"`
 }
 
-// Source は外部のスキルの入手元。Ref は更新を追う先、Commit はいま入っている版。
+// Source は外部のスキルの入手元。Repo は owner/repo の形。
 type Source struct {
-	Repo   string `json:"repo"`
-	Path   string `json:"path"`
-	Ref    string `json:"ref"`
-	Commit string `json:"commit"`
+	Repo string `json:"repo"`
 }
 
 // New は空の台帳を作る。
@@ -148,8 +145,8 @@ func (s ManagedSkill) validate() error {
 		return nil
 	}
 
-	if s.Source.Repo == "" || s.Source.Path == "" || s.Source.Ref == "" || s.Source.Commit == "" {
-		return errors.New("入手元には、repo、path、ref、commit が要ります")
+	if s.Source.Repo == "" {
+		return errors.New("入手元には repo が要ります")
 	}
 	if s.ContentHash == "" {
 		return errors.New("入手元のあるスキルには contentHash が要ります")

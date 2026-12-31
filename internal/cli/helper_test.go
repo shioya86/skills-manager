@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/shioya86/skills-manager/internal/agent"
+	"github.com/shioya86/skills-manager/internal/catalog"
 	"github.com/shioya86/skills-manager/internal/skill"
 	"github.com/shioya86/skills-manager/internal/skilltest"
 	"github.com/stretchr/testify/require"
@@ -71,6 +72,33 @@ func breakCodexSettings(t *testing.T) {
 	t.Helper()
 	path := filepath.Join(codexAgent(t).ConfigDir, "config.toml")
 	require.NoError(t, os.WriteFile(path, []byte("model ="), 0o644))
+}
+
+// fakeDownload は、GitHub につながずに、どのスキルもダウンロードできるようにする。
+func fakeDownload(t *testing.T) {
+	t.Helper()
+	// $4 は置き場所、$7 はスキルの名前。
+	skilltest.FakeGh(t, `mkdir "$4/$7"; echo "本文" > "$4/$7/SKILL.md"`)
+}
+
+// loadCatalog は、保存された台帳を読む。
+func loadCatalog(t *testing.T) *catalog.Catalog {
+	t.Helper()
+	path, err := catalogPath()
+	require.NoError(t, err)
+	c, err := catalog.Load(path)
+	require.NoError(t, err)
+
+	return c
+}
+
+// breakCatalog は、台帳を、読めない中身にする。
+func breakCatalog(t *testing.T) {
+	t.Helper()
+	path, err := catalogPath()
+	require.NoError(t, err)
+	require.NoError(t, os.Mkdir(filepath.Dir(path), 0o755))
+	require.NoError(t, os.WriteFile(path, []byte("{"), 0o644))
 }
 
 // runSkm は、ターミナルで skm を実行するのと同じことをし、表示された文を返す。

@@ -15,7 +15,7 @@ func TestSaveAndLoad(t *testing.T) {
 	want := New()
 	want.Skills["my-review"] = ManagedSkill{}
 	want.Skills["git-commit"] = ManagedSkill{
-		Source:      &Source{Repo: "owner/repo", Path: "skills/git-commit", Ref: "main", Commit: "abc"},
+		Source:      &Source{Repo: "owner/repo"},
 		ContentHash: "sha256:00",
 	}
 	want.Skills["found"] = ManagedSkill{ContentHash: "sha256:11"}
@@ -43,8 +43,8 @@ func TestLoadRejects(t *testing.T) {
 		"番号なし":   {`{"skills":{}}`, "形の番号"},
 		"知らない項目": {`{"version":1,"skills":{},"x":1}`, "unknown field"},
 		"余分な内容":  {`{"version":1,"skills":{}} {}`, "JSON"},
-		"入手元が不足": {`{"version":1,"skills":{"a":{"contentHash":"h","source":{"repo":"r","path":"p","ref":"m"}}}}`, "commit が要ります"},
-		"ハッシュなし": {`{"version":1,"skills":{"a":{"source":{"repo":"r","path":"p","ref":"m","commit":"c"}}}}`, "contentHash が要ります"},
+		"入手元が不足": {`{"version":1,"skills":{"a":{"contentHash":"h","source":{}}}}`, "repo が要ります"},
+		"ハッシュなし": {`{"version":1,"skills":{"a":{"source":{"repo":"r"}}}}`, "contentHash が要ります"},
 		"外へ出る名前": {`{"version":1,"skills":{"../a":{}}}`, "名前"},
 	}
 	for name, c := range cases {
