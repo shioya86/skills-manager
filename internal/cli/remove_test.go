@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/shioya86/skills-manager/internal/catalog"
 	"github.com/shioya86/skills-manager/internal/claudecode"
 	"github.com/shioya86/skills-manager/internal/skilltest"
 	"github.com/stretchr/testify/require"
@@ -51,9 +52,12 @@ func TestRemoveBrokenCatalog(t *testing.T) {
 	before := &claudecode.Settings{}
 	before.Disable(mySkill)
 	require.NoError(t, before.Save(claudeAgent(t).ConfigDir))
-	breakCatalog(t)
+	path, err := catalogPath()
+	require.NoError(t, err)
+	require.NoError(t, os.Mkdir(filepath.Dir(path), 0o755))
+	require.NoError(t, os.WriteFile(path, []byte("{"), 0o644))
 
-	_, err := runSkmWithInput("y\n", "remove", "my-skill")
+	_, err = runSkmWithInput("y\n", "remove", "my-skill")
 	require.ErrorContains(t, err, "台帳")
 
 	require.DirExists(t, mySkill.Path)
@@ -86,7 +90,11 @@ func TestRemoveFromCatalog(t *testing.T) {
 	_, err = runSkmWithInput("y\n", "remove", "my-skill")
 	require.NoError(t, err)
 
-	require.Empty(t, loadCatalog(t).Skills)
+	path, err := catalogPath()
+	require.NoError(t, err)
+	c, err := catalog.Load(path)
+	require.NoError(t, err)
+	require.Empty(t, c.Skills)
 }
 
 func TestRemoveKeepsLinkTarget(t *testing.T) {
