@@ -17,7 +17,20 @@ type settings interface {
 	Save(configDir string) error
 }
 
-func loadSettings(a agent.Agent) (settings, error) {
+// loadSettings は、agents の設定を読み、エージェントの ID ごとに返す。1 つでも読めなければ、エラーを返す。
+func loadSettings(agents []agent.Agent) (map[string]settings, error) {
+	settingsByAgent := map[string]settings{}
+	for _, a := range agents {
+		s, err := loadAgentSettings(a)
+		if err != nil {
+			return nil, err
+		}
+		settingsByAgent[a.ID] = s
+	}
+	return settingsByAgent, nil
+}
+
+func loadAgentSettings(a agent.Agent) (settings, error) {
 	switch a.ID {
 	case agent.IDClaudeCode:
 		return claudecode.Load(a.ConfigDir)

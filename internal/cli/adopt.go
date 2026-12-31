@@ -14,11 +14,7 @@ func newAdoptCommand() *cobra.Command {
 		Short: "今あるスキルを管理に入れる",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			_, skills, err := load()
-			if err != nil {
-				return err
-			}
-			found, err := find(skills, args[0])
+			found, _, err := findSkill(args[0])
 			if err != nil {
 				return err
 			}

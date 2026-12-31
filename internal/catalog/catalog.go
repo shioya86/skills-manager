@@ -52,6 +52,11 @@ func (c *Catalog) Add(name string, source *Source, hash string) error {
 	return nil
 }
 
+// Remove は、スキルを台帳から外す。台帳になければ、何もしない。
+func (c *Catalog) Remove(name string) {
+	delete(c.Skills, name)
+}
+
 // Load は台帳を読む。まだなければ、空の台帳を返す。知らない項目があれば、書き戻すときに失わないようエラーにする。
 func Load(path string) (*Catalog, error) {
 	data, err := os.ReadFile(path)

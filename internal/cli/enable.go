@@ -1,0 +1,51 @@
+package cli
+
+import (
+	"fmt"
+
+	"github.com/shioya86/skills-manager/internal/agent"
+	"github.com/shioya86/skills-manager/internal/inventory"
+	"github.com/spf13/cobra"
+)
+
+func newEnableCommand() *cobra.Command {
+	return &cobra.Command{
+		Use:   "enable <スキル名>",
+		Short: "スキルをオンに戻す",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			found, agents, err := findSkill(args[0])
+			if err != nil {
+				return err
+			}
+
+			if err := enable(found, agents); err != nil {
+				return err
+			}
+			_, err = fmt.Fprintf(cmd.OutOrStdout(), "%s をオンにしました（%s）\n", found.Name, joinIDs(agents))
+			return err
+		},
+	}
+}
+
+// enable は、agents の設定で、スキルをオンに戻す。
+func enable(found inventory.FoundSkill, agents []agent.Agent) error {
+	// 読めない設定があるときに片方だけ変わらないよう、先に全部読む。
+	settingsByAgent, err := loadSettings(agents)
+	if err != nil {
+		return err
+	}
+
+	for _, a := range agents {
+		s, sk := settingsByAgent[a.ID], found.ByAgent[a.ID]
+		if !s.IsDisabled(sk) {
+			continue
+		}
+
+		s.Enable(sk)
+		if err := s.Save(a.ConfigDir); err != nil {
+			return err
+		}
+	}
+	return nil
+}

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/shioya86/skills-manager/internal/agent"
@@ -65,12 +66,25 @@ func addCodexSkill(t *testing.T, name, content string) skill.Skill {
 	return skill.Skill{Name: name, Path: filepath.Join(dir, name)}
 }
 
+// breakCodexSettings は、Codex の設定ファイルを、読めない中身にする。
+func breakCodexSettings(t *testing.T) {
+	t.Helper()
+	path := filepath.Join(codexAgent(t).ConfigDir, "config.toml")
+	require.NoError(t, os.WriteFile(path, []byte("model ="), 0o644))
+}
+
 // runSkm は、ターミナルで skm を実行するのと同じことをし、表示された文を返す。
 // 例：runSkm("disable", "my-skill") は、skm disable my-skill と同じ。
 func runSkm(args ...string) (string, error) {
+	return runSkmWithInput("", args...)
+}
+
+// runSkmWithInput は、runSkm と同じことをし、質問には input と答える。
+func runSkmWithInput(input string, args ...string) (string, error) {
 	var out bytes.Buffer
 	root := NewRootCommand()
 	root.SetOut(&out)
+	root.SetIn(strings.NewReader(input))
 	root.SetArgs(args)
 	err := root.Execute()
 

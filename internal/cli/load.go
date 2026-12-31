@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/shioya86/skills-manager/internal/agent"
 	"github.com/shioya86/skills-manager/internal/inventory"
@@ -33,12 +34,34 @@ func catalogPath() (string, error) {
 	return filepath.Join(home, ".skm", "catalog.json"), nil
 }
 
-func find(skills []inventory.FoundSkill, name string) (inventory.FoundSkill, error) {
-	for _, s := range skills {
-		if s.Name == name {
-			return s, nil
-		}
+// findSkill は、名前の合うスキルと、それが入っているエージェントを返す。なければエラーを返す。
+func findSkill(name string) (inventory.FoundSkill, []agent.Agent, error) {
+	agents, skills, err := load()
+	if err != nil {
+		return inventory.FoundSkill{}, nil, err
 	}
 
-	return inventory.FoundSkill{}, fmt.Errorf("スキル %q が見つかりません", name)
+	for _, found := range skills {
+		if found.Name != name {
+			continue
+		}
+
+		var installed []agent.Agent
+		for _, a := range agents {
+			if _, ok := found.ByAgent[a.ID]; ok {
+				installed = append(installed, a)
+			}
+		}
+		return found, installed, nil
+	}
+
+	return inventory.FoundSkill{}, nil, fmt.Errorf("スキル %q が見つかりません", name)
+}
+
+func joinIDs(agents []agent.Agent) string {
+	var ids []string
+	for _, a := range agents {
+		ids = append(ids, a.ID)
+	}
+	return strings.Join(ids, "、")
 }
