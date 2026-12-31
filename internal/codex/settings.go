@@ -33,14 +33,9 @@ type Settings struct {
 	text string
 }
 
-// Path は、設定ファイルの場所を返す。
-func Path(configDir string) string {
-	return filepath.Join(configDir, fileName)
-}
-
 // Load は、configDir の設定ファイルを読む。まだなければ、空の設定を返す。
 func Load(configDir string) (*Settings, error) {
-	path := Path(configDir)
+	path := filePath(configDir)
 	data, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return &Settings{}, nil
@@ -90,7 +85,7 @@ func (s *Settings) Save(configDir string) error {
 	}
 
 	// 途中で失敗しても元の設定が残るよう、別の名前で書いてから入れ替える。
-	path := Path(configDir)
+	path := filePath(configDir)
 	tmp := path + ".tmp"
 	if err := os.WriteFile(tmp, []byte(s.text), 0o600); err != nil {
 		return fmt.Errorf("Codex の設定を書けません: %w", err)
@@ -125,4 +120,8 @@ func (s *Settings) skillsConfig() ([]rule, error) {
 
 func ruleText(skill string, enabled bool) string {
 	return fmt.Sprintf("\n[[skills.config]]\nname = %q\nenabled = %t\n", skill, enabled)
+}
+
+func filePath(configDir string) string {
+	return filepath.Join(configDir, fileName)
 }

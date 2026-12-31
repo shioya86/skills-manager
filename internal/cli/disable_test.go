@@ -18,7 +18,10 @@ func TestDisableClaudeCode(t *testing.T) {
 	s, err := claudecode.Load(claudeAgent(t).ConfigDir)
 	require.NoError(t, err)
 	require.True(t, s.IsDisabled("my-skill"))
-	require.NoFileExists(t, codex.Path(codexAgent(t).ConfigDir))
+
+	other, err := codex.Load(codexAgent(t).ConfigDir)
+	require.NoError(t, err)
+	require.False(t, other.IsDisabled("my-skill"))
 }
 
 func TestEnableClaudeCode(t *testing.T) {
@@ -47,7 +50,10 @@ func TestDisableCodex(t *testing.T) {
 	s, err := codex.Load(codexAgent(t).ConfigDir)
 	require.NoError(t, err)
 	require.True(t, s.IsDisabled("my-skill"))
-	require.NoFileExists(t, claudecode.Path(claudeAgent(t).ConfigDir))
+
+	other, err := claudecode.Load(claudeAgent(t).ConfigDir)
+	require.NoError(t, err)
+	require.False(t, other.IsDisabled("my-skill"))
 }
 
 func TestEnableCodex(t *testing.T) {
