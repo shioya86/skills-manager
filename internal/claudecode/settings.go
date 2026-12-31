@@ -54,8 +54,8 @@ func Load(configDir string) (*Settings, error) {
 	return s, nil
 }
 
-// Disabled は、スキルがオフになっているかを返す。
-func (s *Settings) Disabled(skill string) bool {
+// IsDisabled は、スキルがオフになっているかを返す。
+func (s *Settings) IsDisabled(skill string) bool {
 	return s.SkillOverrides[skill] == off
 }
 
@@ -69,7 +69,7 @@ func (s *Settings) Disable(skill string) {
 
 // Enable は、オフになっているスキルをオンに戻す。
 func (s *Settings) Enable(skill string) {
-	if s.Disabled(skill) {
+	if s.IsDisabled(skill) {
 		delete(s.SkillOverrides, skill)
 	}
 }

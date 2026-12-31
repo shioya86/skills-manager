@@ -10,7 +10,7 @@ import (
 
 // settings は、エージェントの設定のうち、スキルのオン、オフを扱う部分。
 type settings interface {
-	Disabled(skill string) bool
+	IsDisabled(skill string) bool
 	Disable(skill string)
 	Enable(skill string)
 	Save(configDir string) error

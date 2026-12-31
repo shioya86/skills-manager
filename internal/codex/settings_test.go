@@ -42,8 +42,8 @@ func TestDisableAndEnable(t *testing.T) {
 
 	s, err = Load(dir)
 	require.NoError(t, err)
-	require.True(t, s.Disabled("my-skill"))
-	require.False(t, s.Disabled("other"))
+	require.True(t, s.IsDisabled("my-skill"))
+	require.False(t, s.IsDisabled("other"))
 
 	s.Enable("my-skill")
 	require.NoError(t, s.Save(dir))
@@ -55,13 +55,13 @@ func TestEnableRuleWrittenByOthers(t *testing.T) {
 
 	s, err := Load(dir)
 	require.NoError(t, err)
-	require.True(t, s.Disabled("my-skill"))
+	require.True(t, s.IsDisabled("my-skill"))
 	s.Enable("my-skill")
 	require.NoError(t, s.Save(dir))
 
 	s, err = Load(dir)
 	require.NoError(t, err)
-	require.False(t, s.Disabled("my-skill"))
+	require.False(t, s.IsDisabled("my-skill"))
 }
 
 func TestLoadMissingFile(t *testing.T) {

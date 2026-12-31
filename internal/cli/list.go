@@ -61,7 +61,7 @@ func printList(w io.Writer, agents []agent.Agent, entries []inventory.FoundSkill
 		for _, a := range agents {
 			_, ok := e.ByAgent[a.ID]
 			state := mark(ok)
-			if ok && byAgent[a.ID].Disabled(e.Name) {
+			if ok && byAgent[a.ID].IsDisabled(e.Name) {
 				state = "off"
 			}
 			fmt.Fprint(tw, "\t", state)

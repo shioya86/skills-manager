@@ -51,8 +51,8 @@ func Load(configDir string) (*Settings, error) {
 	return s, nil
 }
 
-// Disabled は、スキルがオフになっているかを返す。
-func (s *Settings) Disabled(skill string) bool {
+// IsDisabled は、スキルがオフになっているかを返す。
+func (s *Settings) IsDisabled(skill string) bool {
 	rules, _ := s.skillsConfig() // 読めることは、Load と Save で確かめる。
 	disabled := false
 	for _, r := range rules {
@@ -65,7 +65,7 @@ func (s *Settings) Disabled(skill string) bool {
 
 // Disable は、スキルをオフにする。
 func (s *Settings) Disable(skill string) {
-	if !s.Disabled(skill) {
+	if !s.IsDisabled(skill) {
 		s.text += ruleText(skill, false)
 	}
 }
@@ -73,7 +73,7 @@ func (s *Settings) Disable(skill string) {
 // Enable は、オフになっているスキルをオンに戻す。
 func (s *Settings) Enable(skill string) {
 	s.text = strings.Replace(s.text, ruleText(skill, false), "", 1)
-	if s.Disabled(skill) {
+	if s.IsDisabled(skill) {
 		s.text += ruleText(skill, true)
 	}
 }

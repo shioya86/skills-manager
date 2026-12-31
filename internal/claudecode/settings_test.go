@@ -47,11 +47,11 @@ func TestDisableAndEnable(t *testing.T) {
 
 	s, err = Load(dir)
 	require.NoError(t, err)
-	require.True(t, s.Disabled("my-skill"))
-	require.False(t, s.Disabled("other"))
+	require.True(t, s.IsDisabled("my-skill"))
+	require.False(t, s.IsDisabled("other"))
 
 	s.Enable("my-skill")
-	require.False(t, s.Disabled("my-skill"))
+	require.False(t, s.IsDisabled("my-skill"))
 	require.NoError(t, s.Save(dir))
 	require.Equal(t, original, read(t, dir), "ほかの設定が変わった")
 }
