@@ -21,22 +21,29 @@ type Agent struct {
 	SkillsDir string
 }
 
-// All は、skm が対応するすべてのエージェントを返す。home は利用者のホームフォルダ。
-func All(home string) []Agent {
-	return []Agent{
-		{
-			ID:        IDClaudeCode,
-			Name:      "Claude Code",
-			ConfigDir: filepath.Join(home, ".claude"),
-			SkillsDir: filepath.Join(home, ".claude/skills"),
-		},
-		{
-			ID:        IDCodex,
-			Name:      "Codex",
-			ConfigDir: filepath.Join(home, ".codex"),
-			SkillsDir: filepath.Join(home, ".agents/skills"),
-		},
+// ClaudeCode は、Claude Code を返す。home は利用者のホームフォルダ。
+func ClaudeCode(home string) Agent {
+	return Agent{
+		ID:        IDClaudeCode,
+		Name:      "Claude Code",
+		ConfigDir: filepath.Join(home, ".claude"),
+		SkillsDir: filepath.Join(home, ".claude/skills"),
 	}
+}
+
+// Codex は、Codex を返す。home は利用者のホームフォルダ。
+func Codex(home string) Agent {
+	return Agent{
+		ID:        IDCodex,
+		Name:      "Codex",
+		ConfigDir: filepath.Join(home, ".codex"),
+		SkillsDir: filepath.Join(home, ".agents/skills"),
+	}
+}
+
+// All は、skm が対応するすべてのエージェントを返す。
+func All(home string) []Agent {
+	return []Agent{ClaudeCode(home), Codex(home)}
 }
 
 // Detect は、この端末で使っているエージェントだけを返す。なければ空のスライスを返す。

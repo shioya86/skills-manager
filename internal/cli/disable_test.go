@@ -1,9 +1,9 @@
 package cli
 
 import (
-	"path/filepath"
 	"testing"
 
+	"github.com/shioya86/skills-manager/internal/agent"
 	"github.com/shioya86/skills-manager/internal/claudecode"
 	"github.com/shioya86/skills-manager/internal/codex"
 	"github.com/stretchr/testify/require"
@@ -16,10 +16,10 @@ func TestDisableClaudeCode(t *testing.T) {
 	_, err := runSkm("disable", "my-skill")
 	require.NoError(t, err)
 
-	s, err := claudecode.Load(filepath.Join(home, ".claude"))
+	s, err := claudecode.Load(agent.ClaudeCode(home).ConfigDir)
 	require.NoError(t, err)
 	require.True(t, s.IsDisabled("my-skill"))
-	require.NoFileExists(t, filepath.Join(home, ".codex", "config.toml"))
+	require.NoFileExists(t, codex.Path(agent.Codex(home).ConfigDir))
 }
 
 func TestEnableClaudeCode(t *testing.T) {
@@ -28,12 +28,12 @@ func TestEnableClaudeCode(t *testing.T) {
 
 	before := &claudecode.Settings{}
 	before.Disable("my-skill")
-	require.NoError(t, before.Save(filepath.Join(home, ".claude")))
+	require.NoError(t, before.Save(agent.ClaudeCode(home).ConfigDir))
 
 	_, err := runSkm("enable", "my-skill")
 	require.NoError(t, err)
 
-	after, err := claudecode.Load(filepath.Join(home, ".claude"))
+	after, err := claudecode.Load(agent.ClaudeCode(home).ConfigDir)
 	require.NoError(t, err)
 	require.False(t, after.IsDisabled("my-skill"))
 }
@@ -45,10 +45,10 @@ func TestDisableCodex(t *testing.T) {
 	_, err := runSkm("disable", "my-skill")
 	require.NoError(t, err)
 
-	s, err := codex.Load(filepath.Join(home, ".codex"))
+	s, err := codex.Load(agent.Codex(home).ConfigDir)
 	require.NoError(t, err)
 	require.True(t, s.IsDisabled("my-skill"))
-	require.NoFileExists(t, filepath.Join(home, ".claude", "settings.json"))
+	require.NoFileExists(t, claudecode.Path(agent.ClaudeCode(home).ConfigDir))
 }
 
 func TestEnableCodex(t *testing.T) {
@@ -57,12 +57,12 @@ func TestEnableCodex(t *testing.T) {
 
 	before := &codex.Settings{}
 	before.Disable("my-skill")
-	require.NoError(t, before.Save(filepath.Join(home, ".codex")))
+	require.NoError(t, before.Save(agent.Codex(home).ConfigDir))
 
 	_, err := runSkm("enable", "my-skill")
 	require.NoError(t, err)
 
-	after, err := codex.Load(filepath.Join(home, ".codex"))
+	after, err := codex.Load(agent.Codex(home).ConfigDir)
 	require.NoError(t, err)
 	require.False(t, after.IsDisabled("my-skill"))
 }
@@ -75,10 +75,10 @@ func TestDisableBothAgents(t *testing.T) {
 	_, err := runSkm("disable", "my-skill")
 	require.NoError(t, err)
 
-	claudeSettings, err := claudecode.Load(filepath.Join(home, ".claude"))
+	claudeSettings, err := claudecode.Load(agent.ClaudeCode(home).ConfigDir)
 	require.NoError(t, err)
 	require.True(t, claudeSettings.IsDisabled("my-skill"))
-	codexSettings, err := codex.Load(filepath.Join(home, ".codex"))
+	codexSettings, err := codex.Load(agent.Codex(home).ConfigDir)
 	require.NoError(t, err)
 	require.True(t, codexSettings.IsDisabled("my-skill"))
 }

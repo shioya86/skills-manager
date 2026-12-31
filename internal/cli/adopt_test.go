@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/shioya86/skills-manager/internal/agent"
 	"github.com/shioya86/skills-manager/internal/catalog"
 	"github.com/shioya86/skills-manager/internal/skill"
 	"github.com/stretchr/testify/require"
@@ -11,7 +12,7 @@ import (
 
 func TestAdopt(t *testing.T) {
 	home := newHome(t)
-	claude := filepath.Join(home, ".claude", "skills")
+	claude := agent.ClaudeCode(home).SkillsDir
 	addClaudeSkill(t, home, "first", "本文")
 	addClaudeSkill(t, home, "second", "本文")
 	hash, err := skill.Hash(filepath.Join(claude, "first"))

@@ -35,9 +35,14 @@ type Settings struct {
 	Others jsontext.Value `json:",embed"`
 }
 
+// Path は、設定ファイルの場所を返す。
+func Path(configDir string) string {
+	return filepath.Join(configDir, fileName)
+}
+
 // Load は、configDir の設定ファイルを読む。まだなければ、空の設定を返す。
 func Load(configDir string) (*Settings, error) {
-	path := filepath.Join(configDir, fileName)
+	path := Path(configDir)
 	s := &Settings{}
 
 	data, err := os.ReadFile(path)
@@ -83,7 +88,7 @@ func (s *Settings) Save(configDir string) error {
 	}
 
 	// 途中で失敗しても元の設定が残るよう、別の名前で書いてから入れ替える。
-	path := filepath.Join(configDir, fileName)
+	path := Path(configDir)
 	tmp := path + ".tmp"
 	if err := os.WriteFile(tmp, append(data, '\n'), 0o600); err != nil {
 		return fmt.Errorf("Claude Code の設定を書けません: %w", err)

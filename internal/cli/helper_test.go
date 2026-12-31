@@ -3,9 +3,9 @@ package cli
 import (
 	"bytes"
 	"os"
-	"path/filepath"
 	"testing"
 
+	"github.com/shioya86/skills-manager/internal/agent"
 	"github.com/shioya86/skills-manager/internal/skilltest"
 	"github.com/stretchr/testify/require"
 )
@@ -15,8 +15,9 @@ func newHome(t *testing.T) string {
 	t.Helper()
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	require.NoError(t, os.Mkdir(filepath.Join(home, ".claude"), 0o755))
-	require.NoError(t, os.Mkdir(filepath.Join(home, ".codex"), 0o755))
+	for _, a := range agent.All(home) {
+		require.NoError(t, os.Mkdir(a.ConfigDir, 0o755))
+	}
 
 	return home
 }
@@ -24,13 +25,13 @@ func newHome(t *testing.T) string {
 // addClaudeSkill は、Claude Code のスキルの置き場所に、content を SKILL.md に持つスキルを作る。
 func addClaudeSkill(t *testing.T, home, name, content string) {
 	t.Helper()
-	skilltest.AddSkill(t, filepath.Join(home, ".claude", "skills"), name, content)
+	skilltest.AddSkill(t, agent.ClaudeCode(home).SkillsDir, name, content)
 }
 
 // addCodexSkill は、Codex のスキルの置き場所に、content を SKILL.md に持つスキルを作る。
 func addCodexSkill(t *testing.T, home, name, content string) {
 	t.Helper()
-	skilltest.AddSkill(t, filepath.Join(home, ".agents", "skills"), name, content)
+	skilltest.AddSkill(t, agent.Codex(home).SkillsDir, name, content)
 }
 
 // runSkm は、ターミナルで skm を実行するのと同じことをし、表示された文を返す。
