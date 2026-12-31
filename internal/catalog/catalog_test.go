@@ -6,6 +6,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/require"
 )
 
 func TestSaveAndLoad(t *testing.T) {
@@ -81,4 +83,14 @@ func TestSaveKeepsFileWhenInvalid(t *testing.T) {
 	if string(before) != string(after) {
 		t.Error("元の台帳が変わった")
 	}
+}
+
+func TestAdd(t *testing.T) {
+	c := New()
+	first := Skill{Kind: KindOwn}
+
+	require.NoError(t, c.Add("my-skill", first))
+	require.ErrorContains(t, c.Add("my-skill", Skill{Kind: KindUnknown}), "すでに")
+
+	require.Equal(t, map[string]Skill{"my-skill": first}, c.Skills)
 }

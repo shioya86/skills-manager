@@ -61,6 +61,16 @@ func New() *Catalog {
 	return &Catalog{Version: FormatVersion, Skills: map[string]Skill{}}
 }
 
+// Add は、スキルを台帳に足す。同じ名前がすでにあれば、変えずにエラーを返す。
+func (c *Catalog) Add(name string, s Skill) error {
+	if _, ok := c.Skills[name]; ok {
+		return fmt.Errorf("スキル %s は、すでに管理に入っています", name)
+	}
+
+	c.Skills[name] = s
+	return nil
+}
+
 // Load は台帳を読む。知らない項目があれば、書き戻すときに失わないようエラーにする。
 func Load(path string) (*Catalog, error) {
 	data, err := os.ReadFile(path)

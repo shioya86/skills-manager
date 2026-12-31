@@ -14,17 +14,12 @@ import (
 // Register は、e を種類 kind のスキルとして c に足す。source は、外部のスキルのときだけ渡す。
 // すでに登録されているときと、エージェントによって中身が違うときは、c を変えずにエラーを返す。
 func Register(c *catalog.Catalog, e inventory.Entry, kind catalog.Kind, source *catalog.Source) error {
-	if _, ok := c.Skills[e.Name]; ok {
-		return fmt.Errorf("スキル %s は、すでに管理に入っています", e.Name)
-	}
-
 	hash, err := commonHash(e)
 	if err != nil {
 		return err
 	}
 
-	c.Skills[e.Name] = catalog.Skill{Kind: kind, Source: source, ContentHash: hash}
-	return nil
+	return c.Add(e.Name, catalog.Skill{Kind: kind, Source: source, ContentHash: hash})
 }
 
 // commonHash は、すべてのエージェントで中身が同じなら、そのハッシュを返す。
