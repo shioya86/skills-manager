@@ -1,0 +1,107 @@
+// Package codex は、Codex の設定ファイルを読み書きする。
+package codex
+
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/pelletier/go-toml/v2"
+)
+
+const fileName = "config.toml"
+
+// Settings は、Codex の設定ファイル（config.toml）の中身。
+// コメントや並び順を壊さないよう、文字のまま持ち、末尾に足すか、足したものを消すだけにする。
+type Settings struct {
+	text string
+}
+
+// Load は、configDir の設定ファイルを読む。まだなければ、空の設定を返す。
+func Load(configDir string) (*Settings, error) {
+	path := filepath.Join(configDir, fileName)
+	data, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return &Settings{}, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("Codex の設定を読めません: %w", err)
+	}
+
+	s := &Settings{text: string(data)}
+	if _, err := s.rules(); err != nil {
+		return nil, fmt.Errorf("Codex の設定 %s を読み取れません: %w", path, err)
+	}
+	return s, nil
+}
+
+// Disabled は、スキルがオフになっているかを返す。
+func (s *Settings) Disabled(skill string) bool {
+	rules, _ := s.rules() // 読めることは、Load と Save で確かめる。
+	disabled := false
+	for _, r := range rules {
+		if r.matches(skill) {
+			disabled = !r.Enabled // 同じスキルの指定がいくつもあれば、最後のものが効く。
+		}
+	}
+	return disabled
+}
+
+// Disable は、スキルをオフにする。
+func (s *Settings) Disable(skill string) {
+	if !s.Disabled(skill) {
+		s.text += ruleText(skill, false)
+	}
+}
+
+// Enable は、オフになっているスキルをオンに戻す。
+func (s *Settings) Enable(skill string) {
+	s.text = strings.Replace(s.text, ruleText(skill, false), "", 1)
+	if s.Disabled(skill) {
+		s.text += ruleText(skill, true)
+	}
+}
+
+// Save は、configDir の設定ファイルを書く。
+func (s *Settings) Save(configDir string) error {
+	if _, err := s.rules(); err != nil {
+		return fmt.Errorf("Codex の設定を書き換えられません: %w", err)
+	}
+
+	// 途中で失敗しても元の設定が残るよう、別の名前で書いてから入れ替える。
+	path := filepath.Join(configDir, fileName)
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, []byte(s.text), 0o600); err != nil {
+		return fmt.Errorf("Codex の設定を書けません: %w", err)
+	}
+	return os.Rename(tmp, path)
+}
+
+// rule は、スキルのオン、オフの指定（[[skills.config]]）。スキルは、名前か SKILL.md の場所で指す。
+// https://developers.openai.com/codex/skills
+type rule struct {
+	Name    string
+	Path    string
+	Enabled bool
+}
+
+func (r rule) matches(skill string) bool {
+	return r.Name == skill || filepath.Base(filepath.Dir(r.Path)) == skill
+}
+
+func (s *Settings) rules() ([]rule, error) {
+	var file struct {
+		Skills struct {
+			Config []rule
+		}
+	}
+	err := toml.Unmarshal([]byte(s.text), &file)
+	return file.Skills.Config, err
+}
+
+func ruleText(skill string, enabled bool) string {
+	return fmt.Sprintf("\n[[skills.config]]\nname = %q\nenabled = %t\n", skill, enabled)
+}
