@@ -26,11 +26,7 @@ func newUpdateCommand() *cobra.Command {
 		Short: "GitHub から入れたスキルを新しい版にする",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			path, err := catalogPath()
-			if err != nil {
-				return err
-			}
-			c, err := catalog.Load(path)
+			c, path, err := readCatalog()
 			if err != nil {
 				return err
 			}
