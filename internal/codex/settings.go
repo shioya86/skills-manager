@@ -28,9 +28,8 @@ const fileName = "config.toml"
 //	enabled = false
 //
 // https://developers.openai.com/codex/skills
-//
-// コメントや並び順を壊さないよう、文字のまま持ち、末尾に足すか、足したものを消すだけにする。
 type Settings struct {
+	// text は、ファイル全体。TOML として書き直すとコメントが消えるため、文字のまま持つ。
 	text string
 }
 
@@ -46,7 +45,7 @@ func Load(configDir string) (*Settings, error) {
 	}
 
 	s := &Settings{text: string(data)}
-	if _, err := s.rules(); err != nil {
+	if _, err := s.skillsConfig(); err != nil {
 		return nil, fmt.Errorf("Codex の設定 %s を読み取れません: %w", path, err)
 	}
 	return s, nil
@@ -54,7 +53,7 @@ func Load(configDir string) (*Settings, error) {
 
 // Disabled は、スキルがオフになっているかを返す。
 func (s *Settings) Disabled(skill string) bool {
-	rules, _ := s.rules() // 読めることは、Load と Save で確かめる。
+	rules, _ := s.skillsConfig() // 読めることは、Load と Save で確かめる。
 	disabled := false
 	for _, r := range rules {
 		if r.matches(skill) {
@@ -81,7 +80,7 @@ func (s *Settings) Enable(skill string) {
 
 // Save は、configDir の設定ファイルを書く。
 func (s *Settings) Save(configDir string) error {
-	if _, err := s.rules(); err != nil {
+	if _, err := s.skillsConfig(); err != nil {
 		return fmt.Errorf("Codex の設定を書き換えられません: %w", err)
 	}
 
@@ -105,7 +104,7 @@ func (r rule) matches(skill string) bool {
 	return r.Name == skill || filepath.Base(filepath.Dir(r.Path)) == skill
 }
 
-func (s *Settings) rules() ([]rule, error) {
+func (s *Settings) skillsConfig() ([]rule, error) {
 	var file struct {
 		Skills struct {
 			Config []rule
