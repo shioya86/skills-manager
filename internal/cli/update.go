@@ -26,11 +26,7 @@ func newUpdateCommand() *cobra.Command {
 		Short: "GitHub から入れたスキルを新しい版にする",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			path, err := catalogPath()
-			if err != nil {
-				return err
-			}
-			c, err := catalog.Load(path)
+			c, err := catalog.Load()
 			if err != nil {
 				return err
 			}
@@ -70,7 +66,7 @@ func newUpdateCommand() *cobra.Command {
 				return err
 			}
 
-			if err := update(sk, c, path); err != nil {
+			if err := update(sk, c); err != nil {
 				return err
 			}
 			_, err = fmt.Fprintf(out, "%s を更新しました（%s）\n", name, joinIDs(sk.agents))
@@ -152,7 +148,7 @@ func confirmUpdate(cmd *cobra.Command) (bool, error) {
 }
 
 // update は、スキルを最新の版に置き換え、台帳のハッシュを書き直す。前の中身は消える。
-func update(sk checkedSkill, c *catalog.Catalog, catalogPath string) error {
+func update(sk checkedSkill, c *catalog.Catalog) error {
 	for _, a := range sk.agents {
 		dir := sk.found.ByAgent[a.ID].Path
 		if err := os.RemoveAll(dir); err != nil {
@@ -168,5 +164,5 @@ func update(sk checkedSkill, c *catalog.Catalog, catalogPath string) error {
 	// 先に書くと、置き換えに失敗したものが、次から最新と見なされる。
 	name := sk.found.Name
 	c.Skills[name] = catalog.ManagedSkill{Source: c.Skills[name].Source, ContentHash: sk.latestHash}
-	return c.Save(catalogPath)
+	return c.Save()
 }
