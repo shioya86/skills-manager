@@ -62,10 +62,7 @@ func TestRegisterStopsWhenContentDiffers(t *testing.T) {
 	c := catalog.New()
 	found := newFound(t, map[string]string{agent.IDClaudeCode: "こちら", agent.IDCodex: "あちら"})
 
-	err := Register(c, found, nil)
-
-	require.ErrorContains(t, err, found.ByAgent[agent.IDClaudeCode].Path)
-	require.ErrorContains(t, err, found.ByAgent[agent.IDCodex].Path)
+	require.ErrorContains(t, Register(c, found, nil), "違います")
 	require.Empty(t, c.Skills)
 }
 

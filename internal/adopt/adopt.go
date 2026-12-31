@@ -3,8 +3,6 @@ package adopt
 
 import (
 	"fmt"
-	"maps"
-	"slices"
 
 	"github.com/shioya86/skills-manager/internal/catalog"
 	"github.com/shioya86/skills-manager/internal/inventory"
@@ -25,27 +23,15 @@ func Register(c *catalog.Catalog, found inventory.FoundSkill, source *catalog.So
 // commonHash は、すべてのエージェントで中身が同じなら、そのハッシュを返す。
 func commonHash(found inventory.FoundSkill) (string, error) {
 	common := ""
-	places := ""
-	same := true
-
-	for _, id := range slices.Sorted(maps.Keys(found.ByAgent)) {
-		path := found.ByAgent[id].Path
-		hash, err := skill.Hash(path)
+	for _, s := range found.ByAgent {
+		hash, err := skill.Hash(s.Path)
 		if err != nil {
 			return "", err
 		}
-
-		if common == "" {
-			common = hash
+		if common != "" && hash != common {
+			return "", fmt.Errorf("スキル %s の中身が、エージェントによって違います。場所は skm info %s で確かめられます", found.Name, found.Name)
 		}
-		if hash != common {
-			same = false
-		}
-		places += fmt.Sprintf("\n  %s: %s", id, path)
-	}
-
-	if !same {
-		return "", fmt.Errorf("スキル %s の中身が、場所によって違います。同じ中身にそろえてください%s", found.Name, places)
+		common = hash
 	}
 
 	return common, nil
