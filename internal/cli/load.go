@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"github.com/shioya86/skills-manager/internal/agent"
 	"github.com/shioya86/skills-manager/internal/inventory"
@@ -23,6 +24,15 @@ func load() ([]agent.Agent, []inventory.FoundSkill, error) {
 	}
 
 	return agents, entries, nil
+}
+
+func catalogPath() (string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+
+	return filepath.Join(home, ".skm", "catalog.json"), nil
 }
 
 func find(skills []inventory.FoundSkill, name string) (inventory.FoundSkill, error) {

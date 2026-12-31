@@ -2,8 +2,6 @@ package cli
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
 
 	"github.com/shioya86/skills-manager/internal/catalog"
 	"github.com/shioya86/skills-manager/internal/inventory"
@@ -25,11 +23,11 @@ func newAdoptCommand() *cobra.Command {
 				return err
 			}
 
-			home, err := os.UserHomeDir()
+			path, err := catalogPath()
 			if err != nil {
 				return err
 			}
-			if err := adopt(filepath.Join(home, ".skm", "catalog.json"), found); err != nil {
+			if err := adopt(path, found); err != nil {
 				return err
 			}
 

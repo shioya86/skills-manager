@@ -56,6 +56,22 @@ func TestAdopt(t *testing.T) {
 	require.Equal(t, hash, after, "スキルの中身が変わった")
 }
 
+func TestAdoptShownInList(t *testing.T) {
+	home := newHome(t)
+	skilltest.AddSkill(t, filepath.Join(home, ".claude", "skills"), "my-skill", "本文")
+
+	before, err := run("list")
+	require.NoError(t, err)
+	require.Regexp(t, `my-skill +- +yes +-`, before)
+
+	_, err = run("adopt", "my-skill")
+	require.NoError(t, err)
+
+	after, err := run("list")
+	require.NoError(t, err)
+	require.Regexp(t, `my-skill +yes +yes +-`, after)
+}
+
 func TestAdoptTwice(t *testing.T) {
 	home := newHome(t)
 	skilltest.AddSkill(t, filepath.Join(home, ".claude", "skills"), "my-skill", "本文")

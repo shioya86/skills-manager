@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/shioya86/skills-manager/internal/agent"
+	"github.com/shioya86/skills-manager/internal/catalog"
 	"github.com/shioya86/skills-manager/internal/inventory"
 	"github.com/shioya86/skills-manager/internal/skill"
 	"github.com/stretchr/testify/require"
@@ -34,13 +35,16 @@ func TestPrintList(t *testing.T) {
 		},
 	}
 
+	c := catalog.New()
+	require.NoError(t, c.Add("shared-skill", nil, "hash"))
+
 	var buf bytes.Buffer
 
-	require.NoError(t, printList(&buf, agents, entries))
+	require.NoError(t, printList(&buf, agents, entries, c))
 
-	want := "NAME          claude-code  codex\n" +
-		"alone         yes          -\n" +
-		"shared-skill  yes          yes\n"
+	want := "NAME          managed  claude-code  codex\n" +
+		"alone         -        yes          -\n" +
+		"shared-skill  yes      yes          yes\n"
 
 	require.Equal(t, want, buf.String())
 }
