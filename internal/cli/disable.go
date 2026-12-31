@@ -2,8 +2,9 @@ package cli
 
 import (
 	"fmt"
-	"strings"
 
+	"github.com/shioya86/skills-manager/internal/agent"
+	"github.com/shioya86/skills-manager/internal/skill"
 	"github.com/spf13/cobra"
 )
 
@@ -30,32 +31,33 @@ func newSwitchCommand(use, state string, disable bool) *cobra.Command {
 				return err
 			}
 
-			var agentIDs []string
+			agents = agentsWith(agents, found)
 			for _, a := range agents {
-				sk, ok := found.ByAgent[a.ID]
-				if !ok {
-					continue
-				}
-				s, err := loadSettings(a)
-				if err != nil {
-					return err
-				}
-				agentIDs = append(agentIDs, a.ID)
-				if s.IsDisabled(sk) == disable {
-					continue
-				}
-				if disable {
-					s.Disable(sk)
-				} else {
-					s.Enable(sk)
-				}
-				if err := s.Save(a.ConfigDir); err != nil {
+				if err := setDisabled(a, found.ByAgent[a.ID], disable); err != nil {
 					return err
 				}
 			}
 
-			_, err = fmt.Fprintf(cmd.OutOrStdout(), "%s を%sにしました（%s）\n", found.Name, state, strings.Join(agentIDs, "、"))
+			_, err = fmt.Fprintf(cmd.OutOrStdout(), "%s を%sにしました（%s）\n", found.Name, state, joinIDs(agents))
 			return err
 		},
 	}
+}
+
+// setDisabled は、エージェントの設定で、スキルをオフかオンにする。もうその状態なら、何も書かない。
+func setDisabled(a agent.Agent, sk skill.Skill, disable bool) error {
+	s, err := loadSettings(a)
+	if err != nil {
+		return err
+	}
+	if s.IsDisabled(sk) == disable {
+		return nil
+	}
+
+	if disable {
+		s.Disable(sk)
+	} else {
+		s.Enable(sk)
+	}
+	return s.Save(a.ConfigDir)
 }

@@ -42,26 +42,10 @@ func newRemoveCommand() *cobra.Command {
 			if err := remove(agents, found); err != nil {
 				return err
 			}
-
-			var agentIDs []string
-			for _, a := range agents {
-				agentIDs = append(agentIDs, a.ID)
-			}
-			_, err = fmt.Fprintf(cmd.OutOrStdout(), "%s を消しました（%s）\n", found.Name, strings.Join(agentIDs, "、"))
+			_, err = fmt.Fprintf(cmd.OutOrStdout(), "%s を消しました（%s）\n", found.Name, joinIDs(agents))
 			return err
 		},
 	}
-}
-
-// agentsWith は、agents のうち、スキルが入っているものを返す。
-func agentsWith(agents []agent.Agent, found inventory.FoundSkill) []agent.Agent {
-	var with []agent.Agent
-	for _, a := range agents {
-		if _, ok := found.ByAgent[a.ID]; ok {
-			with = append(with, a)
-		}
-	}
-	return with
 }
 
 // confirmRemove は、消すフォルダを見せて、消してよいかを聞く。y と答えたときだけ true を返す。
@@ -79,11 +63,12 @@ func confirmRemove(in io.Reader, out io.Writer, agents []agent.Agent, found inve
 	return strings.TrimSpace(answer) == "y", nil
 }
 
-// remove は、スキルのオフの設定、台帳の記録、フォルダを消す。
+// remove は、スキルをオンに戻し、台帳の記録とフォルダを消す。
+// オフのまま消すと、同じ名前のスキルをまた入れたときに、最初からオフになる。
 // 途中で失敗しても、もう一度実行すれば続きから消せるよう、フォルダは最後にする。
 func remove(agents []agent.Agent, found inventory.FoundSkill) error {
 	for _, a := range agents {
-		if err := clearDisabled(a, found); err != nil {
+		if err := setDisabled(a, found.ByAgent[a.ID], false); err != nil {
 			return err
 		}
 	}
@@ -99,20 +84,6 @@ func remove(agents []agent.Agent, found inventory.FoundSkill) error {
 		}
 	}
 	return nil
-}
-
-// clearDisabled は、オフの設定を消す。残すと、同じ名前のスキルをまた入れたときに、オフのままになる。
-func clearDisabled(a agent.Agent, found inventory.FoundSkill) error {
-	s, err := loadSettings(a)
-	if err != nil {
-		return err
-	}
-	sk := found.ByAgent[a.ID]
-	if !s.IsDisabled(sk) {
-		return nil
-	}
-	s.Enable(sk)
-	return s.Save(a.ConfigDir)
 }
 
 func removeFromCatalog(name string) error {

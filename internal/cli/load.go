@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/shioya86/skills-manager/internal/agent"
 	"github.com/shioya86/skills-manager/internal/inventory"
@@ -41,4 +42,23 @@ func find(skills []inventory.FoundSkill, name string) (inventory.FoundSkill, err
 	}
 
 	return inventory.FoundSkill{}, fmt.Errorf("スキル %q が見つかりません", name)
+}
+
+// agentsWith は、agents のうち、スキルが入っているものを返す。
+func agentsWith(agents []agent.Agent, found inventory.FoundSkill) []agent.Agent {
+	var with []agent.Agent
+	for _, a := range agents {
+		if _, ok := found.ByAgent[a.ID]; ok {
+			with = append(with, a)
+		}
+	}
+	return with
+}
+
+func joinIDs(agents []agent.Agent) string {
+	var ids []string
+	for _, a := range agents {
+		ids = append(ids, a.ID)
+	}
+	return strings.Join(ids, "、")
 }

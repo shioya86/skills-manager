@@ -36,7 +36,7 @@ func TestRemoveCanceled(t *testing.T) {
 	require.DirExists(t, mySkill.Path)
 }
 
-func TestRemoveClearsDisabled(t *testing.T) {
+func TestRemoveEnables(t *testing.T) {
 	useTempHome(t)
 	mySkill := addClaudeSkill(t, "my-skill", "本文")
 	before := &claudecode.Settings{}
