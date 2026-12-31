@@ -3,6 +3,7 @@ package claudecode
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -44,6 +45,8 @@ func TestDisableAndEnable(t *testing.T) {
 	require.NoError(t, err)
 	s.Disable("my-skill")
 	require.NoError(t, s.Save(dir))
+	disabled := strings.Replace(original, "{\n", "{\n  \"skillOverrides\": {\n    \"my-skill\": \"off\"\n  },\n", 1)
+	require.Equal(t, disabled, read(t, dir))
 
 	s, err = Load(dir)
 	require.NoError(t, err)
