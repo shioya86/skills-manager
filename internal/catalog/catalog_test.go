@@ -14,6 +14,10 @@ func TestSaveAndLoad(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "catalog.json")
 	want := New()
 	want.Skills["my-review"] = ManagedSkill{}
+	want.Skills["git-commit"] = ManagedSkill{
+		Source:      &Source{Repo: "owner/repo"},
+		ContentHash: "sha256:00",
+	}
 	want.Skills["found"] = ManagedSkill{ContentHash: "sha256:11"}
 	for range 2 { // 2 回目は上書き
 		if err := want.Save(path); err != nil {
@@ -39,6 +43,8 @@ func TestLoadRejects(t *testing.T) {
 		"番号なし":   {`{"skills":{}}`, "形の番号"},
 		"知らない項目": {`{"version":1,"skills":{},"x":1}`, "unknown field"},
 		"余分な内容":  {`{"version":1,"skills":{}} {}`, "JSON"},
+		"入手元が不足": {`{"version":1,"skills":{"a":{"contentHash":"h","source":{}}}}`, "repo が要ります"},
+		"ハッシュなし": {`{"version":1,"skills":{"a":{"source":{"repo":"r"}}}}`, "contentHash が要ります"},
 		"外へ出る名前": {`{"version":1,"skills":{"../a":{}}}`, "名前"},
 	}
 	for name, c := range cases {
@@ -62,7 +68,7 @@ func TestSaveKeepsFileWhenInvalid(t *testing.T) {
 	}
 	before, _ := os.ReadFile(path)
 	bad := New()
-	bad.Skills["../a"] = ManagedSkill{}
+	bad.Skills["a"] = ManagedSkill{Source: &Source{}}
 	if err := bad.Save(path); err == nil {
 		t.Fatal("規則に合わない台帳を書けてしまった")
 	}
@@ -74,19 +80,20 @@ func TestSaveKeepsFileWhenInvalid(t *testing.T) {
 
 func TestAdd(t *testing.T) {
 	c := New()
+	source := &Source{Repo: "owner/repo"}
 
-	require.NoError(t, c.Add("my-skill", "前"))
-	require.ErrorContains(t, c.Add("my-skill", "後"), "すでに")
+	require.NoError(t, c.Add("my-skill", source, "前"))
+	require.ErrorContains(t, c.Add("my-skill", nil, "後"), "すでに")
 
 	require.Equal(t, map[string]ManagedSkill{
-		"my-skill": {ContentHash: "前"},
+		"my-skill": {Source: source, ContentHash: "前"},
 	}, c.Skills)
 }
 
 func TestRemove(t *testing.T) {
 	c := New()
-	require.NoError(t, c.Add("first", "hash"))
-	require.NoError(t, c.Add("second", "hash"))
+	require.NoError(t, c.Add("first", nil, "hash"))
+	require.NoError(t, c.Add("second", nil, "hash"))
 
 	c.Remove("first")
 

@@ -45,7 +45,7 @@ func TestPrintList(t *testing.T) {
 	}
 
 	c := catalog.New()
-	require.NoError(t, c.Add("shared-skill", "hash"))
+	require.NoError(t, c.Add("shared-skill", nil, "hash"))
 
 	claudeSettings := &claudecode.Settings{}
 	claudeSettings.Disable(skill.Skill{Name: "turned-off"})

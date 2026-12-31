@@ -43,7 +43,7 @@ func adopt(catalogPath string, found inventory.FoundSkill) error {
 	if err != nil {
 		return err
 	}
-	if err := c.Add(found.Name, hash); err != nil {
+	if err := c.Add(found.Name, nil, hash); err != nil {
 		return err
 	}
 

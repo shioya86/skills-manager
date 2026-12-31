@@ -8,8 +8,10 @@ import (
 	"slices"
 
 	"github.com/shioya86/skills-manager/internal/agent"
+	"github.com/shioya86/skills-manager/internal/catalog"
 	"github.com/shioya86/skills-manager/internal/inventory"
 	"github.com/shioya86/skills-manager/internal/remote"
+	"github.com/shioya86/skills-manager/internal/skill"
 	"github.com/spf13/cobra"
 )
 
@@ -40,8 +42,17 @@ func newAddCommand() *cobra.Command {
 	}
 }
 
-// add は、repo にあるスキルを、すべての agents に入れる。
+// add は、repo にあるスキルを、すべての agents に入れ、入手元と中身のハッシュを台帳に書く。
 func add(repo, name string, agents []agent.Agent) error {
+	path, err := catalogPath()
+	if err != nil {
+		return err
+	}
+	c, err := catalog.Load(path)
+	if err != nil {
+		return err
+	}
+
 	// ダウンロードに失敗したときに片方だけ入らないよう、1 回だけダウンロードしてから配る。
 	tmp, err := os.MkdirTemp("", "skm-")
 	if err != nil {
@@ -52,11 +63,25 @@ func add(repo, name string, agents []agent.Agent) error {
 		return err
 	}
 
-	downloaded := os.DirFS(filepath.Join(tmp, name))
+	downloaded := filepath.Join(tmp, name)
+	hash, err := skill.Hash(downloaded)
+	if err != nil {
+		return err
+	}
+	// フォルダだけが手で消されていると、古い記録が残っている。
+	c.Remove(name)
+	if err := c.Add(name, &catalog.Source{Repo: repo}, hash); err != nil {
+		return err
+	}
+	// 写した後に書くと、書けなかったときに、入手元のわからないスキルが残る。
+	if err := c.Save(path); err != nil {
+		return err
+	}
+
 	for _, a := range agents {
 		// CopyFS は、フォルダの中身をまるごと写す。
 		// https://pkg.go.dev/os#CopyFS
-		if err := os.CopyFS(filepath.Join(a.SkillsDir, name), downloaded); err != nil {
+		if err := os.CopyFS(filepath.Join(a.SkillsDir, name), os.DirFS(downloaded)); err != nil {
 			return fmt.Errorf("%s に入れられません: %w", a.ID, err)
 		}
 	}
