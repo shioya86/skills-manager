@@ -6,15 +6,14 @@ import (
 
 	"github.com/shioya86/skills-manager/internal/catalog"
 	"github.com/shioya86/skills-manager/internal/skill"
-	"github.com/shioya86/skills-manager/internal/skilltest"
 	"github.com/stretchr/testify/require"
 )
 
 func TestAdopt(t *testing.T) {
 	home := newHome(t)
 	claude := filepath.Join(home, ".claude", "skills")
-	skilltest.AddSkill(t, claude, "first", "本文")
-	skilltest.AddSkill(t, claude, "second", "本文")
+	addClaudeSkill(t, home, "first", "本文")
+	addClaudeSkill(t, home, "second", "本文")
 	hash, err := skill.Hash(filepath.Join(claude, "first"))
 	require.NoError(t, err)
 
@@ -35,7 +34,7 @@ func TestAdopt(t *testing.T) {
 
 func TestAdoptShownInList(t *testing.T) {
 	home := newHome(t)
-	skilltest.AddSkill(t, filepath.Join(home, ".claude", "skills"), "my-skill", "本文")
+	addClaudeSkill(t, home, "my-skill", "本文")
 
 	before, err := runSkm("list")
 	require.NoError(t, err)
@@ -51,7 +50,7 @@ func TestAdoptShownInList(t *testing.T) {
 
 func TestAdoptTwice(t *testing.T) {
 	home := newHome(t)
-	skilltest.AddSkill(t, filepath.Join(home, ".claude", "skills"), "my-skill", "本文")
+	addClaudeSkill(t, home, "my-skill", "本文")
 
 	_, err := runSkm("adopt", "my-skill")
 	require.NoError(t, err)
@@ -61,8 +60,8 @@ func TestAdoptTwice(t *testing.T) {
 
 func TestAdoptDifferentContent(t *testing.T) {
 	home := newHome(t)
-	skilltest.AddSkill(t, filepath.Join(home, ".claude", "skills"), "my-skill", "こちら")
-	skilltest.AddSkill(t, filepath.Join(home, ".agents", "skills"), "my-skill", "あちら")
+	addClaudeSkill(t, home, "my-skill", "こちら")
+	addCodexSkill(t, home, "my-skill", "あちら")
 
 	_, err := runSkm("adopt", "my-skill")
 

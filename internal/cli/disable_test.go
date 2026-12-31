@@ -6,13 +6,12 @@ import (
 
 	"github.com/shioya86/skills-manager/internal/claudecode"
 	"github.com/shioya86/skills-manager/internal/codex"
-	"github.com/shioya86/skills-manager/internal/skilltest"
 	"github.com/stretchr/testify/require"
 )
 
 func TestDisableClaudeCode(t *testing.T) {
 	home := newHome(t)
-	skilltest.AddSkill(t, filepath.Join(home, ".claude", "skills"), "my-skill", "本文")
+	addClaudeSkill(t, home, "my-skill", "本文")
 
 	_, err := runSkm("disable", "my-skill")
 	require.NoError(t, err)
@@ -25,7 +24,7 @@ func TestDisableClaudeCode(t *testing.T) {
 
 func TestEnableClaudeCode(t *testing.T) {
 	home := newHome(t)
-	skilltest.AddSkill(t, filepath.Join(home, ".claude", "skills"), "my-skill", "本文")
+	addClaudeSkill(t, home, "my-skill", "本文")
 
 	before := &claudecode.Settings{}
 	before.Disable("my-skill")
@@ -41,7 +40,7 @@ func TestEnableClaudeCode(t *testing.T) {
 
 func TestDisableCodex(t *testing.T) {
 	home := newHome(t)
-	skilltest.AddSkill(t, filepath.Join(home, ".agents", "skills"), "my-skill", "本文")
+	addCodexSkill(t, home, "my-skill", "本文")
 
 	_, err := runSkm("disable", "my-skill")
 	require.NoError(t, err)
@@ -54,7 +53,7 @@ func TestDisableCodex(t *testing.T) {
 
 func TestEnableCodex(t *testing.T) {
 	home := newHome(t)
-	skilltest.AddSkill(t, filepath.Join(home, ".agents", "skills"), "my-skill", "本文")
+	addCodexSkill(t, home, "my-skill", "本文")
 
 	before := &codex.Settings{}
 	before.Disable("my-skill")
@@ -70,8 +69,8 @@ func TestEnableCodex(t *testing.T) {
 
 func TestDisableBothAgents(t *testing.T) {
 	home := newHome(t)
-	skilltest.AddSkill(t, filepath.Join(home, ".claude", "skills"), "my-skill", "本文")
-	skilltest.AddSkill(t, filepath.Join(home, ".agents", "skills"), "my-skill", "本文")
+	addClaudeSkill(t, home, "my-skill", "本文")
+	addCodexSkill(t, home, "my-skill", "本文")
 
 	_, err := runSkm("disable", "my-skill")
 	require.NoError(t, err)
@@ -86,8 +85,8 @@ func TestDisableBothAgents(t *testing.T) {
 
 func TestDisableMessage(t *testing.T) {
 	home := newHome(t)
-	skilltest.AddSkill(t, filepath.Join(home, ".claude", "skills"), "my-skill", "本文")
-	skilltest.AddSkill(t, filepath.Join(home, ".agents", "skills"), "my-skill", "本文")
+	addClaudeSkill(t, home, "my-skill", "本文")
+	addCodexSkill(t, home, "my-skill", "本文")
 
 	out, err := runSkm("disable", "my-skill")
 
