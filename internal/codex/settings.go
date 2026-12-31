@@ -13,8 +13,6 @@ import (
 	"github.com/shioya86/skills-manager/internal/skill"
 )
 
-const fileName = "config.toml"
-
 // Settings は、Codex の設定ファイル（config.toml）の中身。
 // スキルをオフにすると、次のようになる。
 //
@@ -145,5 +143,5 @@ func ruleText(sk skill.Skill, enabled bool) string {
 }
 
 func filePath(configDir string) string {
-	return filepath.Join(configDir, fileName)
+	return filepath.Join(configDir, "config.toml")
 }

@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
-	"slices"
 	"testing"
 
 	"github.com/shioya86/skills-manager/internal/agent"
@@ -38,10 +37,14 @@ func findAgent(t *testing.T, id string) agent.Agent {
 	t.Helper()
 	all, err := agent.All()
 	require.NoError(t, err)
-	i := slices.IndexFunc(all, func(a agent.Agent) bool { return a.ID == id })
-	require.NotEqual(t, -1, i)
+	for _, a := range all {
+		if a.ID == id {
+			return a
+		}
+	}
+	require.Fail(t, "エージェントがない", id)
 
-	return all[i]
+	return agent.Agent{}
 }
 
 // addClaudeSkill は、Claude Code のスキルの置き場所に、content を SKILL.md に持つスキルを作る。

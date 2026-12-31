@@ -13,10 +13,7 @@ import (
 	"github.com/shioya86/skills-manager/internal/skill"
 )
 
-const (
-	fileName = "settings.json"
-	off      = "off"
-)
+const off = "off"
 
 // Settings は、Claude Code の設定ファイル（settings.json）の中身。
 // スキルをオフにすると、次のようになる。
@@ -99,5 +96,5 @@ func (s *Settings) Save(configDir string) error {
 }
 
 func filePath(configDir string) string {
-	return filepath.Join(configDir, fileName)
+	return filepath.Join(configDir, "settings.json")
 }

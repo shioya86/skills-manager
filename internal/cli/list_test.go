@@ -49,14 +49,14 @@ func TestPrintList(t *testing.T) {
 
 	claudeSettings := &claudecode.Settings{}
 	claudeSettings.Disable(skill.Skill{Name: "turned-off"})
-	settings := map[string]settings{
+	settingsByAgent := map[string]settings{
 		agent.IDClaudeCode: claudeSettings,
 		agent.IDCodex:      &codex.Settings{},
 	}
 
 	var buf bytes.Buffer
 
-	require.NoError(t, printList(&buf, agents, entries, c, settings))
+	require.NoError(t, printList(&buf, agents, entries, c, settingsByAgent))
 
 	want := "NAME          managed  claude-code  codex\n" +
 		"alone         -        yes          -\n" +

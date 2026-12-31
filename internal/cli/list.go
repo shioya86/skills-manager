@@ -32,21 +32,21 @@ func newListCommand() *cobra.Command {
 				return err
 			}
 
-			byAgent := map[string]settings{}
+			settingsByAgent := map[string]settings{}
 			for _, a := range agents {
-				byAgent[a.ID], err = loadSettings(a)
+				settingsByAgent[a.ID], err = loadSettings(a)
 				if err != nil {
 					return err
 				}
 			}
 
-			return printList(cmd.OutOrStdout(), agents, entries, c, byAgent)
+			return printList(cmd.OutOrStdout(), agents, entries, c, settingsByAgent)
 		},
 	}
 }
 
 // printList は、entries を表にして w に書く。列は agents の順に並べる。
-func printList(w io.Writer, agents []agent.Agent, entries []inventory.FoundSkill, c *catalog.Catalog, byAgent map[string]settings) error {
+func printList(w io.Writer, agents []agent.Agent, entries []inventory.FoundSkill, c *catalog.Catalog, settingsByAgent map[string]settings) error {
 	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
 
 	fmt.Fprint(tw, "NAME\tmanaged")
@@ -61,7 +61,7 @@ func printList(w io.Writer, agents []agent.Agent, entries []inventory.FoundSkill
 		for _, a := range agents {
 			sk, ok := e.ByAgent[a.ID]
 			state := mark(ok)
-			if ok && byAgent[a.ID].IsDisabled(sk) {
+			if ok && settingsByAgent[a.ID].IsDisabled(sk) {
 				state = "off"
 			}
 			fmt.Fprint(tw, "\t", state)
