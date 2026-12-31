@@ -74,6 +74,13 @@ func breakCodexSettings(t *testing.T) {
 	require.NoError(t, os.WriteFile(path, []byte("model ="), 0o644))
 }
 
+// fakeDownload は、GitHub につながずに、どのスキルもダウンロードできるようにする。
+func fakeDownload(t *testing.T) {
+	t.Helper()
+	// $4 は置き場所、$7 はスキルの名前。
+	skilltest.FakeGh(t, `mkdir "$4/$7"; echo "本文" > "$4/$7/SKILL.md"`)
+}
+
 // loadCatalog は、保存された台帳を読む。
 func loadCatalog(t *testing.T) *catalog.Catalog {
 	t.Helper()

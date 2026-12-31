@@ -13,7 +13,7 @@ import (
 
 func TestAdd(t *testing.T) {
 	useTempHome(t)
-	skilltest.UseFakeRemote(t, "my-skill")
+	fakeDownload(t)
 
 	_, err := runSkm("add", "owner/repo", "my-skill")
 	require.NoError(t, err)
@@ -24,7 +24,7 @@ func TestAdd(t *testing.T) {
 
 func TestAddRecordsSource(t *testing.T) {
 	useTempHome(t)
-	skilltest.UseFakeRemote(t, "my-skill")
+	fakeDownload(t)
 
 	_, err := runSkm("add", "owner/repo", "my-skill")
 	require.NoError(t, err)
@@ -39,7 +39,7 @@ func TestAddRecordsSource(t *testing.T) {
 
 func TestAddAfterFolderDeleted(t *testing.T) {
 	useTempHome(t)
-	skilltest.UseFakeRemote(t, "my-skill")
+	fakeDownload(t)
 	sk := addClaudeSkill(t, "my-skill", "本文")
 	_, err := runSkm("adopt", "my-skill")
 	require.NoError(t, err)
@@ -53,7 +53,7 @@ func TestAddAfterFolderDeleted(t *testing.T) {
 
 func TestAddBrokenCatalog(t *testing.T) {
 	useTempHome(t)
-	skilltest.UseFakeRemote(t, "my-skill")
+	fakeDownload(t)
 	breakCatalog(t)
 
 	_, err := runSkm("add", "owner/repo", "my-skill")
@@ -65,10 +65,10 @@ func TestAddBrokenCatalog(t *testing.T) {
 
 func TestAddDownloadFailed(t *testing.T) {
 	useTempHome(t)
-	skilltest.UseFakeRemote(t, "my-skill")
+	skilltest.FakeGh(t, `echo "失敗の理由" >&2; exit 1`)
 
-	_, err := runSkm("add", "owner/repo", "other")
-	require.ErrorContains(t, err, "not found")
+	_, err := runSkm("add", "owner/repo", "my-skill")
+	require.ErrorContains(t, err, "失敗の理由")
 
 	require.NoDirExists(t, claudeAgent(t).SkillsDir)
 	require.NoDirExists(t, codexAgent(t).SkillsDir)
@@ -76,7 +76,7 @@ func TestAddDownloadFailed(t *testing.T) {
 
 func TestAddAlreadyInstalled(t *testing.T) {
 	useTempHome(t)
-	skilltest.UseFakeRemote(t, "my-skill")
+	fakeDownload(t)
 	addCodexSkill(t, "my-skill", "本文")
 
 	_, err := runSkm("add", "owner/repo", "my-skill")
@@ -95,7 +95,7 @@ func TestAddWithoutAgents(t *testing.T) {
 
 func TestAddMessage(t *testing.T) {
 	useTempHome(t)
-	skilltest.UseFakeRemote(t, "my-skill")
+	fakeDownload(t)
 
 	out, err := runSkm("add", "owner/repo", "my-skill")
 
