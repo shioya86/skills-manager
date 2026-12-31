@@ -85,6 +85,7 @@ func (s *Settings) Save(configDir string) error {
 	}
 
 	// 途中で失敗しても元の設定が残るよう、別の名前で書いてから入れ替える。
+	// 入れ替えに失敗すると、元の設定と .tmp の両方が残る。.tmp は読まれず、次の保存で上書きされる。
 	path := filepath.Join(configDir, fileName)
 	tmp := path + ".tmp"
 	if err := os.WriteFile(tmp, []byte(s.text), 0o600); err != nil {
