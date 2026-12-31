@@ -25,16 +25,7 @@ type Catalog struct {
 // ManagedSkill は台帳の 1 件。スキルの本体ではなく、管理のための記録だけを持つ。
 // 有効か退避中かは端末ごとに違うため、ここには持たない。
 type ManagedSkill struct {
-	Source      *Source `json:"source,omitempty"`
-	ContentHash string  `json:"contentHash,omitempty"`
-}
-
-// Source は外部のスキルの入手元。Ref は更新を追う先、Commit はいま入っている版。
-type Source struct {
-	Repo   string `json:"repo"`
-	Path   string `json:"path"`
-	Ref    string `json:"ref"`
-	Commit string `json:"commit"`
+	ContentHash string `json:"contentHash,omitempty"`
 }
 
 // New は空の台帳を作る。
@@ -42,13 +33,13 @@ func New() *Catalog {
 	return &Catalog{Version: FormatVersion, Skills: map[string]ManagedSkill{}}
 }
 
-// Add は、スキルを台帳に足す。source は入手元で、不明なら nil。同じ名前がすでにあれば、エラーを返す。
-func (c *Catalog) Add(name string, source *Source, hash string) error {
+// Add は、スキルを台帳に足す。同じ名前がすでにあれば、エラーを返す。
+func (c *Catalog) Add(name, hash string) error {
 	if _, ok := c.Skills[name]; ok {
 		return fmt.Errorf("スキル %s は、すでに管理に入っています", name)
 	}
 
-	c.Skills[name] = ManagedSkill{Source: source, ContentHash: hash}
+	c.Skills[name] = ManagedSkill{ContentHash: hash}
 	return nil
 }
 
@@ -132,27 +123,10 @@ func (c *Catalog) Validate() error {
 		return fmt.Errorf("台帳の形の番号が正しくありません: %d", c.Version)
 	}
 	var errs []error
-	for name, s := range c.Skills {
+	for name := range c.Skills {
 		if len(name) > maxNameLength || !namePattern.MatchString(name) {
 			errs = append(errs, fmt.Errorf("スキルの名前 %q は使えません（英小文字、数字、ハイフンで %d 文字以内）", name, maxNameLength))
 		}
-		if err := s.validate(); err != nil {
-			errs = append(errs, fmt.Errorf("スキル %s: %w", name, err))
-		}
 	}
 	return errors.Join(errs...)
-}
-
-func (s ManagedSkill) validate() error {
-	if s.Source == nil {
-		return nil
-	}
-
-	if s.Source.Repo == "" || s.Source.Path == "" || s.Source.Ref == "" || s.Source.Commit == "" {
-		return errors.New("入手元には、repo、path、ref、commit が要ります")
-	}
-	if s.ContentHash == "" {
-		return errors.New("入手元のあるスキルには contentHash が要ります")
-	}
-	return nil
 }
