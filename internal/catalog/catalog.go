@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -51,9 +52,12 @@ func (c *Catalog) Add(name string, source *Source, hash string) error {
 	return nil
 }
 
-// Load は台帳を読む。知らない項目があれば、書き戻すときに失わないようエラーにする。
+// Load は台帳を読む。まだなければ、空の台帳を返す。知らない項目があれば、書き戻すときに失わないようエラーにする。
 func Load(path string) (*Catalog, error) {
 	data, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return New(), nil
+	}
 	if err != nil {
 		return nil, fmt.Errorf("台帳を読めません: %w", err)
 	}
@@ -93,6 +97,9 @@ func (c *Catalog) Save(path string) error {
 	data, err := json.MarshalIndent(c, "", "  ")
 	if err != nil {
 		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return fmt.Errorf("台帳を書けません: %w", err)
 	}
 	tmp, err := os.CreateTemp(filepath.Dir(path), ".catalog-*.json")
 	if err != nil {
