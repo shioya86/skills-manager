@@ -12,7 +12,7 @@ import (
 
 // printInfo は、スキル 1 つの詳細を w に書く。
 // 置き場所と説明はエージェントごとに違うことがあるため、agents の順にすべて並べる。
-func printInfo(w io.Writer, agents []agent.Agent, e inventory.FoundSkill) error {
+func printInfo(w io.Writer, e inventory.FoundSkill, agents []agent.Agent) error {
 	var b strings.Builder
 
 	fmt.Fprintln(&b, e.Name)
@@ -46,7 +46,7 @@ func newInfoCommand() *cobra.Command {
 				return err
 			}
 
-			return printInfo(cmd.OutOrStdout(), agents, found)
+			return printInfo(cmd.OutOrStdout(), found, agents)
 		},
 	}
 }

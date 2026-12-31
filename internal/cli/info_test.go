@@ -32,7 +32,7 @@ func TestPrintInfo(t *testing.T) {
 	}
 
 	var buf bytes.Buffer
-	require.NoError(t, printInfo(&buf, agents, entry))
+	require.NoError(t, printInfo(&buf, entry, agents))
 
 	want := `my-skill
 

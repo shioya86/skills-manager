@@ -25,7 +25,7 @@ func newRemoveCommand() *cobra.Command {
 				return err
 			}
 
-			ok, err := confirmRemove(cmd, agents, found)
+			ok, err := confirmRemove(cmd, found, agents)
 			if err != nil {
 				return err
 			}
@@ -34,7 +34,7 @@ func newRemoveCommand() *cobra.Command {
 				return err
 			}
 
-			if err := remove(agents, found); err != nil {
+			if err := remove(found, agents); err != nil {
 				return err
 			}
 			_, err = fmt.Fprintf(cmd.OutOrStdout(), "%s を消しました（%s）\n", found.Name, joinIDs(agents))
@@ -44,7 +44,7 @@ func newRemoveCommand() *cobra.Command {
 }
 
 // confirmRemove は、消すフォルダを見せて、消してよいかを聞く。y か Y と答えたときだけ true を返す。
-func confirmRemove(cmd *cobra.Command, agents []agent.Agent, found inventory.FoundSkill) (bool, error) {
+func confirmRemove(cmd *cobra.Command, found inventory.FoundSkill, agents []agent.Agent) (bool, error) {
 	out := cmd.OutOrStdout()
 	fmt.Fprintln(out, "次のフォルダを消します。元には戻せません。")
 	for _, a := range agents {
@@ -60,7 +60,7 @@ func confirmRemove(cmd *cobra.Command, agents []agent.Agent, found inventory.Fou
 }
 
 // remove は、スキルを agents から消す。フォルダのほか、オフの設定と台帳の記録も消え、元には戻せない。
-func remove(agents []agent.Agent, found inventory.FoundSkill) error {
+func remove(found inventory.FoundSkill, agents []agent.Agent) error {
 	path, err := catalogPath()
 	if err != nil {
 		return err
@@ -72,7 +72,7 @@ func remove(agents []agent.Agent, found inventory.FoundSkill) error {
 	}
 
 	// オフの設定が残ると、同じ名前のスキルをまた入れたときに、最初からオフになる。
-	if err := enable(agents, found); err != nil {
+	if err := enable(found, agents); err != nil {
 		return err
 	}
 

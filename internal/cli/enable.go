@@ -19,7 +19,7 @@ func newEnableCommand() *cobra.Command {
 				return err
 			}
 
-			if err := enable(agents, found); err != nil {
+			if err := enable(found, agents); err != nil {
 				return err
 			}
 			_, err = fmt.Fprintf(cmd.OutOrStdout(), "%s をオンにしました（%s）\n", found.Name, joinIDs(agents))
@@ -29,7 +29,7 @@ func newEnableCommand() *cobra.Command {
 }
 
 // enable は、agents の設定で、スキルをオンに戻す。
-func enable(agents []agent.Agent, found inventory.FoundSkill) error {
+func enable(found inventory.FoundSkill, agents []agent.Agent) error {
 	// 読めない設定があるときに片方だけ変わらないよう、先に全部読む。
 	settingsByAgent, err := loadSettings(agents)
 	if err != nil {

@@ -19,7 +19,7 @@ func newDisableCommand() *cobra.Command {
 				return err
 			}
 
-			if err := disable(agents, found); err != nil {
+			if err := disable(found, agents); err != nil {
 				return err
 			}
 			_, err = fmt.Fprintf(cmd.OutOrStdout(), "%s をオフにしました（%s）\n", found.Name, joinIDs(agents))
@@ -29,7 +29,7 @@ func newDisableCommand() *cobra.Command {
 }
 
 // disable は、agents の設定で、スキルをオフにする。
-func disable(agents []agent.Agent, found inventory.FoundSkill) error {
+func disable(found inventory.FoundSkill, agents []agent.Agent) error {
 	// 読めない設定があるときに片方だけ変わらないよう、先に全部読む。
 	settingsByAgent, err := loadSettings(agents)
 	if err != nil {
