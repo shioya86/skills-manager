@@ -13,7 +13,7 @@ import (
 // 実行権限と .DS_Store の違いは無視する。dir の中にリンクがあれば、エラーを返す。
 func Hash(dir string) (string, error) {
 	// os.DirFS は、dir を一番上とみなす入れ物を返す。中のファイルは "SKILL.md" のような相対パスで指す。
-	// filepath.WalkDir に dir を直接渡すと、dir 自体がリンクのときに中へ入らないため、こちらを使う。
+	// dir 自体がリンクのときは、リンク先のフォルダを一番上とみなす。
 	fsys := os.DirFS(dir)
 
 	// sha256.New は、書き込まれた内容からハッシュを計算する入れ物を返す。結果は最後に Sum で取り出す。
@@ -24,7 +24,8 @@ func Hash(dir string) (string, error) {
 	//   d:    見つけたものの名前や種類
 	//   err:  フォルダを読めなかったときなどの理由
 	// 渡した関数が nil を返すと次へ進み、エラーを返すとそこで止まって、WalkDir がそのエラーを返す。
-	// WalkDir は見つけたものを返さないため、結果は外の total にためる。
+	// 見つけたものは返さないため、結果は外の total にためる。
+	// 名前の似た filepath.WalkDir は、渡したフォルダ自体がリンクだと中に入らないため、使わない。
 	err := fs.WalkDir(fsys, ".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
