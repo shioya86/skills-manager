@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"path/filepath"
 	"testing"
 
@@ -14,8 +15,9 @@ func TestDisableClaudeCode(t *testing.T) {
 	home := newHome(t)
 	skilltest.AddSkill(t, filepath.Join(home, ".claude", "skills"), "my-skill", "本文")
 
-	_, err := run("disable", "my-skill")
-	require.NoError(t, err)
+	root := NewRootCommand()
+	root.SetArgs([]string{"disable", "my-skill"})
+	require.NoError(t, root.Execute())
 
 	s, err := claudecode.Load(filepath.Join(home, ".claude"))
 	require.NoError(t, err)
@@ -27,22 +29,26 @@ func TestEnableClaudeCode(t *testing.T) {
 	home := newHome(t)
 	skilltest.AddSkill(t, filepath.Join(home, ".claude", "skills"), "my-skill", "本文")
 
-	_, err := run("disable", "my-skill")
-	require.NoError(t, err)
-	_, err = run("enable", "my-skill")
-	require.NoError(t, err)
+	before := &claudecode.Settings{}
+	before.Disable("my-skill")
+	require.NoError(t, before.Save(filepath.Join(home, ".claude")))
 
-	s, err := claudecode.Load(filepath.Join(home, ".claude"))
+	root := NewRootCommand()
+	root.SetArgs([]string{"enable", "my-skill"})
+	require.NoError(t, root.Execute())
+
+	after, err := claudecode.Load(filepath.Join(home, ".claude"))
 	require.NoError(t, err)
-	require.False(t, s.IsDisabled("my-skill"))
+	require.False(t, after.IsDisabled("my-skill"))
 }
 
 func TestDisableCodex(t *testing.T) {
 	home := newHome(t)
 	skilltest.AddSkill(t, filepath.Join(home, ".agents", "skills"), "my-skill", "本文")
 
-	_, err := run("disable", "my-skill")
-	require.NoError(t, err)
+	root := NewRootCommand()
+	root.SetArgs([]string{"disable", "my-skill"})
+	require.NoError(t, root.Execute())
 
 	s, err := codex.Load(filepath.Join(home, ".codex"))
 	require.NoError(t, err)
@@ -54,14 +60,17 @@ func TestEnableCodex(t *testing.T) {
 	home := newHome(t)
 	skilltest.AddSkill(t, filepath.Join(home, ".agents", "skills"), "my-skill", "本文")
 
-	_, err := run("disable", "my-skill")
-	require.NoError(t, err)
-	_, err = run("enable", "my-skill")
-	require.NoError(t, err)
+	before := &codex.Settings{}
+	before.Disable("my-skill")
+	require.NoError(t, before.Save(filepath.Join(home, ".codex")))
 
-	s, err := codex.Load(filepath.Join(home, ".codex"))
+	root := NewRootCommand()
+	root.SetArgs([]string{"enable", "my-skill"})
+	require.NoError(t, root.Execute())
+
+	after, err := codex.Load(filepath.Join(home, ".codex"))
 	require.NoError(t, err)
-	require.False(t, s.IsDisabled("my-skill"))
+	require.False(t, after.IsDisabled("my-skill"))
 }
 
 func TestDisableBothAgents(t *testing.T) {
@@ -69,8 +78,9 @@ func TestDisableBothAgents(t *testing.T) {
 	skilltest.AddSkill(t, filepath.Join(home, ".claude", "skills"), "my-skill", "本文")
 	skilltest.AddSkill(t, filepath.Join(home, ".agents", "skills"), "my-skill", "本文")
 
-	_, err := run("disable", "my-skill")
-	require.NoError(t, err)
+	root := NewRootCommand()
+	root.SetArgs([]string{"disable", "my-skill"})
+	require.NoError(t, root.Execute())
 
 	claudeSettings, err := claudecode.Load(filepath.Join(home, ".claude"))
 	require.NoError(t, err)
@@ -85,8 +95,11 @@ func TestDisableMessage(t *testing.T) {
 	skilltest.AddSkill(t, filepath.Join(home, ".claude", "skills"), "my-skill", "本文")
 	skilltest.AddSkill(t, filepath.Join(home, ".agents", "skills"), "my-skill", "本文")
 
-	out, err := run("disable", "my-skill")
+	var out bytes.Buffer
+	root := NewRootCommand()
+	root.SetOut(&out)
+	root.SetArgs([]string{"disable", "my-skill"})
+	require.NoError(t, root.Execute())
 
-	require.NoError(t, err)
-	require.Equal(t, "my-skill をオフにしました（claude-code、codex）\n", out)
+	require.Equal(t, "my-skill をオフにしました（claude-code、codex）\n", out.String())
 }
