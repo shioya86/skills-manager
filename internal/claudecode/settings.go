@@ -9,6 +9,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+
+	"github.com/shioya86/skills-manager/internal/skill"
 )
 
 const (
@@ -29,6 +31,7 @@ const (
 //
 // https://code.claude.com/docs/en/skills#override-skill-visibility-from-settings
 type Settings struct {
+	// SkillOverrides のキーは、スキルのフォルダの名前。SKILL.md の name では効かない。
 	SkillOverrides map[string]string `json:"skillOverrides,omitempty"`
 	// Others は、ほかのすべての設定。embed を付けると、上にない項目がここに入る。
 	// https://pkg.go.dev/encoding/json/v2
@@ -55,22 +58,22 @@ func Load(configDir string) (*Settings, error) {
 }
 
 // IsDisabled は、スキルがオフになっているかを返す。
-func (s *Settings) IsDisabled(skill string) bool {
-	return s.SkillOverrides[skill] == off
+func (s *Settings) IsDisabled(sk skill.Skill) bool {
+	return s.SkillOverrides[sk.Name] == off
 }
 
 // Disable は、スキルをオフにする。
-func (s *Settings) Disable(skill string) {
+func (s *Settings) Disable(sk skill.Skill) {
 	if s.SkillOverrides == nil {
 		s.SkillOverrides = map[string]string{}
 	}
-	s.SkillOverrides[skill] = off
+	s.SkillOverrides[sk.Name] = off
 }
 
 // Enable は、オフになっているスキルをオンに戻す。
-func (s *Settings) Enable(skill string) {
-	if s.IsDisabled(skill) {
-		delete(s.SkillOverrides, skill)
+func (s *Settings) Enable(sk skill.Skill) {
+	if s.IsDisabled(sk) {
+		delete(s.SkillOverrides, sk.Name)
 	}
 }
 

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"os"
 	"testing"
 
 	"github.com/shioya86/skills-manager/internal/claudecode"
@@ -10,26 +11,26 @@ import (
 
 func TestDisableClaudeCode(t *testing.T) {
 	useTempHome(t)
-	addClaudeSkill(t, "my-skill", "本文")
+	mySkill := addClaudeSkill(t, "my-skill", "本文")
 
 	_, err := runSkm("disable", "my-skill")
 	require.NoError(t, err)
 
 	s, err := claudecode.Load(claudeAgent(t).ConfigDir)
 	require.NoError(t, err)
-	require.True(t, s.IsDisabled("my-skill"))
+	require.True(t, s.IsDisabled(mySkill))
 
 	other, err := codex.Load(codexAgent(t).ConfigDir)
 	require.NoError(t, err)
-	require.False(t, other.IsDisabled("my-skill"))
+	require.Equal(t, &codex.Settings{}, other)
 }
 
 func TestEnableClaudeCode(t *testing.T) {
 	useTempHome(t)
-	addClaudeSkill(t, "my-skill", "本文")
+	mySkill := addClaudeSkill(t, "my-skill", "本文")
 
 	before := &claudecode.Settings{}
-	before.Disable("my-skill")
+	before.Disable(mySkill)
 	require.NoError(t, before.Save(claudeAgent(t).ConfigDir))
 
 	_, err := runSkm("enable", "my-skill")
@@ -37,31 +38,31 @@ func TestEnableClaudeCode(t *testing.T) {
 
 	after, err := claudecode.Load(claudeAgent(t).ConfigDir)
 	require.NoError(t, err)
-	require.False(t, after.IsDisabled("my-skill"))
+	require.False(t, after.IsDisabled(mySkill))
 }
 
 func TestDisableCodex(t *testing.T) {
 	useTempHome(t)
-	addCodexSkill(t, "my-skill", "本文")
+	mySkill := addCodexSkill(t, "my-skill", "本文")
 
 	_, err := runSkm("disable", "my-skill")
 	require.NoError(t, err)
 
 	s, err := codex.Load(codexAgent(t).ConfigDir)
 	require.NoError(t, err)
-	require.True(t, s.IsDisabled("my-skill"))
+	require.True(t, s.IsDisabled(mySkill))
 
 	other, err := claudecode.Load(claudeAgent(t).ConfigDir)
 	require.NoError(t, err)
-	require.False(t, other.IsDisabled("my-skill"))
+	require.Equal(t, &claudecode.Settings{}, other)
 }
 
 func TestEnableCodex(t *testing.T) {
 	useTempHome(t)
-	addCodexSkill(t, "my-skill", "本文")
+	mySkill := addCodexSkill(t, "my-skill", "本文")
 
 	before := &codex.Settings{}
-	before.Disable("my-skill")
+	before.Disable(mySkill)
 	require.NoError(t, before.Save(codexAgent(t).ConfigDir))
 
 	_, err := runSkm("enable", "my-skill")
@@ -69,23 +70,23 @@ func TestEnableCodex(t *testing.T) {
 
 	after, err := codex.Load(codexAgent(t).ConfigDir)
 	require.NoError(t, err)
-	require.False(t, after.IsDisabled("my-skill"))
+	require.False(t, after.IsDisabled(mySkill))
 }
 
 func TestDisableBothAgents(t *testing.T) {
 	useTempHome(t)
-	addClaudeSkill(t, "my-skill", "本文")
-	addCodexSkill(t, "my-skill", "本文")
+	claudeSkill := addClaudeSkill(t, "my-skill", "本文")
+	codexSkill := addCodexSkill(t, "my-skill", "本文")
 
 	_, err := runSkm("disable", "my-skill")
 	require.NoError(t, err)
 
 	claudeSettings, err := claudecode.Load(claudeAgent(t).ConfigDir)
 	require.NoError(t, err)
-	require.True(t, claudeSettings.IsDisabled("my-skill"))
+	require.True(t, claudeSettings.IsDisabled(claudeSkill))
 	codexSettings, err := codex.Load(codexAgent(t).ConfigDir)
 	require.NoError(t, err)
-	require.True(t, codexSettings.IsDisabled("my-skill"))
+	require.True(t, codexSettings.IsDisabled(codexSkill))
 }
 
 func TestDisableMessage(t *testing.T) {
@@ -97,4 +98,18 @@ func TestDisableMessage(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Equal(t, "my-skill をオフにしました（claude-code、codex）\n", out)
+}
+
+func TestEnableAlreadyEnabled(t *testing.T) {
+	useTempHome(t)
+	addClaudeSkill(t, "my-skill", "本文")
+	before, err := os.ReadDir(claudeAgent(t).ConfigDir)
+	require.NoError(t, err)
+
+	_, err = runSkm("enable", "my-skill")
+	require.NoError(t, err)
+
+	after, err := os.ReadDir(claudeAgent(t).ConfigDir)
+	require.NoError(t, err)
+	require.Len(t, after, len(before), "設定ファイルが作られた")
 }

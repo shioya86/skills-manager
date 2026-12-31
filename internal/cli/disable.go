@@ -8,14 +8,14 @@ import (
 )
 
 func newDisableCommand() *cobra.Command {
-	return newSwitchCommand("disable", "オフ", settings.Disable)
+	return newSwitchCommand("disable", "オフ", true)
 }
 
 func newEnableCommand() *cobra.Command {
-	return newSwitchCommand("enable", "オン", settings.Enable)
+	return newSwitchCommand("enable", "オン", false)
 }
 
-func newSwitchCommand(use, state string, change func(settings, string)) *cobra.Command {
+func newSwitchCommand(use, state string, disable bool) *cobra.Command {
 	return &cobra.Command{
 		Use:   use + " <スキル名>",
 		Short: "スキルを" + state + "にする",
@@ -30,23 +30,31 @@ func newSwitchCommand(use, state string, change func(settings, string)) *cobra.C
 				return err
 			}
 
-			var changed []string
+			var agentIDs []string
 			for _, a := range agents {
-				if _, ok := found.ByAgent[a.ID]; !ok {
+				sk, ok := found.ByAgent[a.ID]
+				if !ok {
 					continue
 				}
 				s, err := loadSettings(a)
 				if err != nil {
 					return err
 				}
-				change(s, found.Name)
+				agentIDs = append(agentIDs, a.ID)
+				if s.IsDisabled(sk) == disable {
+					continue
+				}
+				if disable {
+					s.Disable(sk)
+				} else {
+					s.Enable(sk)
+				}
 				if err := s.Save(a.ConfigDir); err != nil {
 					return err
 				}
-				changed = append(changed, a.ID)
 			}
 
-			_, err = fmt.Fprintf(cmd.OutOrStdout(), "%s を%sにしました（%s）\n", found.Name, state, strings.Join(changed, "、"))
+			_, err = fmt.Fprintf(cmd.OutOrStdout(), "%s を%sにしました（%s）\n", found.Name, state, strings.Join(agentIDs, "、"))
 			return err
 		},
 	}

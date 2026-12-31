@@ -3,10 +3,12 @@ package cli
 import (
 	"bytes"
 	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 
 	"github.com/shioya86/skills-manager/internal/agent"
+	"github.com/shioya86/skills-manager/internal/skill"
 	"github.com/shioya86/skills-manager/internal/skilltest"
 	"github.com/stretchr/testify/require"
 )
@@ -43,15 +45,21 @@ func findAgent(t *testing.T, id string) agent.Agent {
 }
 
 // addClaudeSkill は、Claude Code のスキルの置き場所に、content を SKILL.md に持つスキルを作る。
-func addClaudeSkill(t *testing.T, name, content string) {
+func addClaudeSkill(t *testing.T, name, content string) skill.Skill {
 	t.Helper()
-	skilltest.AddSkill(t, claudeAgent(t).SkillsDir, name, content)
+	dir := claudeAgent(t).SkillsDir
+	skilltest.AddSkill(t, dir, name, content)
+
+	return skill.Skill{Name: name, Path: filepath.Join(dir, name)}
 }
 
 // addCodexSkill は、Codex のスキルの置き場所に、content を SKILL.md に持つスキルを作る。
-func addCodexSkill(t *testing.T, name, content string) {
+func addCodexSkill(t *testing.T, name, content string) skill.Skill {
 	t.Helper()
-	skilltest.AddSkill(t, codexAgent(t).SkillsDir, name, content)
+	dir := codexAgent(t).SkillsDir
+	skilltest.AddSkill(t, dir, name, content)
+
+	return skill.Skill{Name: name, Path: filepath.Join(dir, name)}
 }
 
 // runSkm は、ターミナルで skm を実行するのと同じことをし、表示された文を返す。

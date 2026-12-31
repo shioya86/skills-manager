@@ -38,8 +38,8 @@ func TestPrintList(t *testing.T) {
 		{
 			Name: "turned-off",
 			ByAgent: map[string]skill.Skill{
-				agent.IDClaudeCode: {},
-				agent.IDCodex:      {},
+				agent.IDClaudeCode: {Name: "turned-off"},
+				agent.IDCodex:      {Name: "turned-off"},
 			},
 		},
 	}
@@ -48,7 +48,7 @@ func TestPrintList(t *testing.T) {
 	require.NoError(t, c.Add("shared-skill", nil, "hash"))
 
 	claudeSettings := &claudecode.Settings{}
-	claudeSettings.Disable("turned-off")
+	claudeSettings.Disable(skill.Skill{Name: "turned-off"})
 	settings := map[string]settings{
 		agent.IDClaudeCode: claudeSettings,
 		agent.IDCodex:      &codex.Settings{},

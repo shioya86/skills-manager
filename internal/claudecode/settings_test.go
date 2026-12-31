@@ -4,8 +4,11 @@ import (
 	"os"
 	"testing"
 
+	"github.com/shioya86/skills-manager/internal/skill"
 	"github.com/stretchr/testify/require"
 )
+
+var mySkill = skill.Skill{Name: "my-skill"}
 
 const enabledFile = `{
   "tui": "fullscreen",
@@ -52,7 +55,7 @@ func TestDisable(t *testing.T) {
 
 	s, err := Load(dir)
 	require.NoError(t, err)
-	s.Disable("my-skill")
+	s.Disable(mySkill)
 	require.NoError(t, s.Save(dir))
 
 	require.Equal(t, disabledFile, read(t, dir))
@@ -63,7 +66,7 @@ func TestEnable(t *testing.T) {
 
 	s, err := Load(dir)
 	require.NoError(t, err)
-	s.Enable("my-skill")
+	s.Enable(mySkill)
 	require.NoError(t, s.Save(dir))
 
 	require.Equal(t, enabledFile, read(t, dir))
@@ -73,8 +76,8 @@ func TestIsDisabled(t *testing.T) {
 	s, err := Load(newConfigDir(t, disabledFile))
 	require.NoError(t, err)
 
-	require.True(t, s.IsDisabled("my-skill"))
-	require.False(t, s.IsDisabled("other"))
+	require.True(t, s.IsDisabled(mySkill))
+	require.False(t, s.IsDisabled(skill.Skill{Name: "other"}))
 }
 
 func TestEnableKeepsOtherOverrides(t *testing.T) {
@@ -82,8 +85,8 @@ func TestEnableKeepsOtherOverrides(t *testing.T) {
 
 	s, err := Load(dir)
 	require.NoError(t, err)
-	s.Enable("a")
-	s.Enable("b")
+	s.Enable(skill.Skill{Name: "a"})
+	s.Enable(skill.Skill{Name: "b"})
 	require.NoError(t, s.Save(dir))
 
 	require.JSONEq(t, `{"skillOverrides":{"a":"name-only"}}`, read(t, dir))
@@ -94,7 +97,7 @@ func TestLoadMissingFile(t *testing.T) {
 
 	s, err := Load(dir)
 	require.NoError(t, err)
-	s.Disable("my-skill")
+	s.Disable(mySkill)
 	require.NoError(t, s.Save(dir))
 
 	require.JSONEq(t, `{"skillOverrides":{"my-skill":"off"}}`, read(t, dir))

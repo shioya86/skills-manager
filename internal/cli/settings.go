@@ -6,13 +6,14 @@ import (
 	"github.com/shioya86/skills-manager/internal/agent"
 	"github.com/shioya86/skills-manager/internal/claudecode"
 	"github.com/shioya86/skills-manager/internal/codex"
+	"github.com/shioya86/skills-manager/internal/skill"
 )
 
 // settings は、エージェントの設定のうち、スキルのオン、オフを扱う部分。
 type settings interface {
-	IsDisabled(skill string) bool
-	Disable(skill string)
-	Enable(skill string)
+	IsDisabled(sk skill.Skill) bool
+	Disable(sk skill.Skill)
+	Enable(sk skill.Skill)
 	Save(configDir string) error
 }
 
