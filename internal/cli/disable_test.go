@@ -8,7 +8,15 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestDisableAndEnable(t *testing.T) {
+const enabledList = `NAME      managed  claude-code  codex
+my-skill  -        yes          yes
+`
+
+const disabledList = `NAME      managed  claude-code  codex
+my-skill  -        off          off
+`
+
+func TestDisable(t *testing.T) {
 	home := newHome(t)
 	skilltest.AddSkill(t, filepath.Join(home, ".claude", "skills"), "my-skill", "本文")
 	skilltest.AddSkill(t, filepath.Join(home, ".agents", "skills"), "my-skill", "本文")
@@ -16,16 +24,26 @@ func TestDisableAndEnable(t *testing.T) {
 	out, err := run("disable", "my-skill")
 	require.NoError(t, err)
 	require.Equal(t, "my-skill をオフにしました（claude-code、codex）\n", out)
-	out, err = run("list")
-	require.NoError(t, err)
-	require.Regexp(t, `my-skill +- +off +off`, out)
 
-	out, err = run("enable", "my-skill")
+	list, err := run("list")
+	require.NoError(t, err)
+	require.Equal(t, disabledList, list)
+}
+
+func TestEnable(t *testing.T) {
+	home := newHome(t)
+	skilltest.AddSkill(t, filepath.Join(home, ".claude", "skills"), "my-skill", "本文")
+	skilltest.AddSkill(t, filepath.Join(home, ".agents", "skills"), "my-skill", "本文")
+	_, err := run("disable", "my-skill")
+	require.NoError(t, err)
+
+	out, err := run("enable", "my-skill")
 	require.NoError(t, err)
 	require.Equal(t, "my-skill をオンにしました（claude-code、codex）\n", out)
-	out, err = run("list")
+
+	list, err := run("list")
 	require.NoError(t, err)
-	require.Regexp(t, `my-skill +- +yes +yes`, out)
+	require.Equal(t, enabledList, list)
 }
 
 func TestDisableOnlyWhereInstalled(t *testing.T) {
