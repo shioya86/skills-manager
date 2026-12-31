@@ -10,7 +10,7 @@ import (
 )
 
 // Skill は、フォルダで見つかったスキル 1 つ分の情報。
-// Name は、SKILL.md の name ではなく、フォルダの名前。
+// Name はフォルダの名前、Path はそのフォルダの場所。
 // MetaErr は、SKILL.md から Meta を読めなかった理由で、読めたときは nil。
 type Skill struct {
 	Name    string
@@ -46,6 +46,7 @@ func ParseMeta(data []byte) (Meta, error) {
 	return meta, nil
 }
 
+// readMeta は、path にある SKILL.md を読み、Meta を返す。
 func readMeta(path string) (Meta, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {

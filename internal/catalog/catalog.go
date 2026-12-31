@@ -15,6 +15,7 @@ import (
 // FormatVersion は、この版の skm が読み書きできる台帳の形の番号。
 const FormatVersion = 1
 
+// Kind はスキルの種類。
 type Kind string
 
 const (
@@ -55,6 +56,7 @@ type Fork struct {
 	Commit string `json:"commit"`
 }
 
+// New は空の台帳を作る。
 func New() *Catalog {
 	return &Catalog{Version: FormatVersion, Skills: map[string]Skill{}}
 }
@@ -122,7 +124,7 @@ var namePattern = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
 const maxNameLength = 64
 
-// Validate は、規則に合わないスキルが複数あれば、すべてを 1 つのエラーにまとめて返す。
+// Validate は台帳の規則を確かめる。
 func (c *Catalog) Validate() error {
 	if c.Version != FormatVersion {
 		return fmt.Errorf("台帳の形の番号が正しくありません: %d", c.Version)

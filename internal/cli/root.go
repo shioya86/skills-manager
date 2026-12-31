@@ -5,6 +5,7 @@ import "github.com/spf13/cobra"
 
 const version = "0.1.0-dev"
 
+// NewRootCommand は skm の命令の入口を作る。
 func NewRootCommand() *cobra.Command {
 	root := &cobra.Command{
 		Use:           "skm",
