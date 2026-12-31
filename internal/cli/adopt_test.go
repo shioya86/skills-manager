@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"bytes"
-	"os"
 	"path/filepath"
 	"testing"
 
@@ -12,27 +10,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// newHome は、Claude Code と Codex を使っている利用者のホームフォルダを作り、skm にそこを見させる。
-func newHome(t *testing.T) string {
-	t.Helper()
-	home := t.TempDir()
-	t.Setenv("HOME", home)
-	require.NoError(t, os.Mkdir(filepath.Join(home, ".claude"), 0o755))
-	require.NoError(t, os.Mkdir(filepath.Join(home, ".codex"), 0o755))
-
-	return home
-}
-
-func run(args ...string) (string, error) {
-	var out bytes.Buffer
-	root := NewRootCommand()
-	root.SetOut(&out)
-	root.SetArgs(args)
-	err := root.Execute()
-
-	return out.String(), err
-}
-
 func TestAdopt(t *testing.T) {
 	home := newHome(t)
 	claude := filepath.Join(home, ".claude", "skills")
@@ -41,10 +18,10 @@ func TestAdopt(t *testing.T) {
 	hash, err := skill.Hash(filepath.Join(claude, "first"))
 	require.NoError(t, err)
 
-	out, err := run("adopt", "first")
+	out, err := runSkm("adopt", "first")
 	require.NoError(t, err)
 	require.Equal(t, "first を管理に入れました\n", out)
-	_, err = run("adopt", "second")
+	_, err = runSkm("adopt", "second")
 	require.NoError(t, err)
 
 	c, err := catalog.Load(filepath.Join(home, ".skm", "catalog.json"))
@@ -60,14 +37,14 @@ func TestAdoptShownInList(t *testing.T) {
 	home := newHome(t)
 	skilltest.AddSkill(t, filepath.Join(home, ".claude", "skills"), "my-skill", "本文")
 
-	before, err := run("list")
+	before, err := runSkm("list")
 	require.NoError(t, err)
 	require.Regexp(t, `my-skill +- +yes +-`, before)
 
-	_, err = run("adopt", "my-skill")
+	_, err = runSkm("adopt", "my-skill")
 	require.NoError(t, err)
 
-	after, err := run("list")
+	after, err := runSkm("list")
 	require.NoError(t, err)
 	require.Regexp(t, `my-skill +yes +yes +-`, after)
 }
@@ -76,9 +53,9 @@ func TestAdoptTwice(t *testing.T) {
 	home := newHome(t)
 	skilltest.AddSkill(t, filepath.Join(home, ".claude", "skills"), "my-skill", "本文")
 
-	_, err := run("adopt", "my-skill")
+	_, err := runSkm("adopt", "my-skill")
 	require.NoError(t, err)
-	_, err = run("adopt", "my-skill")
+	_, err = runSkm("adopt", "my-skill")
 	require.ErrorContains(t, err, "すでに")
 }
 
@@ -87,7 +64,7 @@ func TestAdoptDifferentContent(t *testing.T) {
 	skilltest.AddSkill(t, filepath.Join(home, ".claude", "skills"), "my-skill", "こちら")
 	skilltest.AddSkill(t, filepath.Join(home, ".agents", "skills"), "my-skill", "あちら")
 
-	_, err := run("adopt", "my-skill")
+	_, err := runSkm("adopt", "my-skill")
 
 	require.ErrorContains(t, err, "違います")
 	require.NoFileExists(t, filepath.Join(home, ".skm", "catalog.json"))
@@ -96,7 +73,7 @@ func TestAdoptDifferentContent(t *testing.T) {
 func TestAdoptNotFound(t *testing.T) {
 	newHome(t)
 
-	_, err := run("adopt", "my-skill")
+	_, err := runSkm("adopt", "my-skill")
 
 	require.ErrorContains(t, err, "見つかりません")
 }
