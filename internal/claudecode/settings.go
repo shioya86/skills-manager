@@ -76,6 +76,7 @@ func (s *Settings) Enable(skill string) {
 
 // Save は、configDir の設定ファイルを書く。
 func (s *Settings) Save(configDir string) error {
+	// Deterministic は、マップの順番を固定する。ないと、保存するたびに並びが変わることがある。
 	data, err := json.Marshal(s, json.Deterministic(true), jsontext.WithIndent("  "))
 	if err != nil {
 		return err
