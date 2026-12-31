@@ -41,7 +41,7 @@ func TestPrintList(t *testing.T) {
 
 	var buf bytes.Buffer
 
-	require.NoError(t, printList(&buf, agents, entries, c, claudecode.Settings{}))
+	require.NoError(t, printList(&buf, agents, entries, c, &claudecode.Settings{}))
 
 	want := "NAME          managed  claude-code  codex\n" +
 		"alone         -        yes          -\n" +

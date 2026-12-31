@@ -1,6 +1,6 @@
 module github.com/shioya86/skills-manager
 
-go 1.26.5
+go 1.27.0
 
 toolchain go1.27.5
 

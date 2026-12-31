@@ -9,14 +9,14 @@ import (
 )
 
 func newDisableCommand() *cobra.Command {
-	return newSwitchCommand("disable", "オフ", claudecode.Settings.Disable)
+	return newSwitchCommand("disable", "オフ", (*claudecode.Settings).Disable)
 }
 
 func newEnableCommand() *cobra.Command {
-	return newSwitchCommand("enable", "オン", claudecode.Settings.Enable)
+	return newSwitchCommand("enable", "オン", (*claudecode.Settings).Enable)
 }
 
-func newSwitchCommand(use, state string, change func(claudecode.Settings, string)) *cobra.Command {
+func newSwitchCommand(use, state string, change func(*claudecode.Settings, string)) *cobra.Command {
 	return &cobra.Command{
 		Use:   use + " <スキル名>",
 		Short: "Claude Code で、スキルを" + state + "にする",

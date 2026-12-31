@@ -9,6 +9,7 @@ import (
 )
 
 const original = `{
+  "tui": "fullscreen",
   "hooks": {
     "Stop": [
       {
@@ -16,8 +17,7 @@ const original = `{
         "timeout": 10
       }
     ]
-  },
-  "tui": "fullscreen"
+  }
 }
 `
 
@@ -53,8 +53,7 @@ func TestDisableAndEnable(t *testing.T) {
 	s.Enable("my-skill")
 	require.False(t, s.Disabled("my-skill"))
 	require.NoError(t, s.Save(path))
-	require.JSONEq(t, original, read(t, path), "ほかの設定が変わった")
-	require.Contains(t, read(t, path), "make && echo <done>")
+	require.Equal(t, original, read(t, path), "ほかの設定が変わった")
 }
 
 func TestEnableKeepsOtherOverrides(t *testing.T) {
