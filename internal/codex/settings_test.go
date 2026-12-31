@@ -2,7 +2,6 @@ package codex
 
 import (
 	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -29,17 +28,22 @@ enabled = false
 func newConfigDir(t *testing.T, content string) string {
 	t.Helper()
 	dir := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "config.toml"), []byte(content), 0o644))
+	require.NoError(t, os.WriteFile(Path(dir), []byte(content), 0o644))
 
 	return dir
 }
 
 func read(t *testing.T, dir string) string {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join(dir, "config.toml"))
+	data, err := os.ReadFile(Path(dir))
 	require.NoError(t, err)
 
 	return string(data)
+}
+
+// ファイル名を間違えても気付けるよう、ここだけは文字で確かめる。
+func TestPath(t *testing.T) {
+	require.Equal(t, "/config/config.toml", Path("/config"))
 }
 
 func TestDisable(t *testing.T) {
