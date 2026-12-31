@@ -22,13 +22,10 @@ func newUpdateCommand() *cobra.Command {
 	// https://pkg.go.dev/github.com/spf13/pflag#BoolVar
 	var force bool
 	cmd := &cobra.Command{
-		Use:   "update [スキル名]",
+		Use:   "update <スキル名>",
 		Short: "GitHub から入れたスキルを新しい版にする",
-		Args:  cobra.MaximumNArgs(1),
+		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if force && len(args) == 0 {
-				return errors.New("--force を使うときは、スキル名も書いてください")
-			}
 			path, err := catalogPath()
 			if err != nil {
 				return err
@@ -37,13 +34,6 @@ func newUpdateCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			skillNames := args
-			if len(skillNames) == 0 {
-				skillNames, err = updatableSkillNames(c)
-				if err != nil {
-					return err
-				}
-			}
 
 			tmp, err := os.MkdirTemp("", "skm-")
 			if err != nil {
@@ -51,21 +41,27 @@ func newUpdateCommand() *cobra.Command {
 			}
 			defer os.RemoveAll(tmp)
 
-			var checked []checkedSkill
-			for _, skillName := range skillNames {
-				sk, err := checkUpdate(skillName, c, tmp)
-				if err != nil {
-					return fmt.Errorf("%s の新しい版を調べられません: %w", skillName, err)
-				}
-				checked = append(checked, sk)
+			sk, err := checkUpdate(args[0], c, tmp)
+			if err != nil {
+				return err
 			}
 
 			out := cmd.OutOrStdout()
-			updates := selectUpdates(out, checked, force)
-			if len(updates) == 0 {
-				return nil
+			name := sk.found.Name
+			switch {
+			case sk.edited && force:
+				fmt.Fprintf(out, "%s: 手元の変更を捨てて、GitHub にある版にします\n", name)
+			case sk.edited && sk.hasNew:
+				_, err = fmt.Fprintf(out, "%s: 新しい版がありますが、手元で直しているので、そのままにします\n", name)
+				return err
+			case sk.hasNew:
+				fmt.Fprintf(out, "%s: 新しい版があります\n", name)
+			default:
+				_, err = fmt.Fprintf(out, "%s: 最新です\n", name)
+				return err
 			}
-			ok, err := confirmUpdate(cmd, len(updates))
+
+			ok, err := confirmUpdate(cmd)
 			if err != nil {
 				return err
 			}
@@ -73,16 +69,15 @@ func newUpdateCommand() *cobra.Command {
 				_, err = fmt.Fprintln(out, "何も更新しませんでした")
 				return err
 			}
-			for _, sk := range updates {
-				if err := update(sk, c, path); err != nil {
-					return err
-				}
-				fmt.Fprintf(out, "%s を更新しました（%s）\n", sk.found.Name, joinIDs(sk.agents))
+
+			if err := update(sk, c, path); err != nil {
+				return err
 			}
-			return nil
+			_, err = fmt.Fprintf(out, "%s を更新しました（%s）\n", name, joinIDs(sk.agents))
+			return err
 		},
 	}
-	cmd.Flags().BoolVar(&force, "force", false, "手元の変更を捨てて、GitHub にある版にする（スキル名が要る）")
+	cmd.Flags().BoolVar(&force, "force", false, "手元の変更を捨てて、GitHub にある版にする")
 	return cmd
 }
 
@@ -94,25 +89,6 @@ type checkedSkill struct {
 	latestHash string
 	hasNew     bool
 	edited     bool // 手元で直されている
-}
-
-// updatableSkillNames は、skm add で入れたスキルの名前を返す。新しい版があるかは調べない。1 つもなければ、エラーを返す。
-func updatableSkillNames(c *catalog.Catalog) ([]string, error) {
-	_, skills, err := load()
-	if err != nil {
-		return nil, err
-	}
-
-	var skillNames []string
-	for _, s := range skills {
-		if c.Skills[s.Name].Source != nil {
-			skillNames = append(skillNames, s.Name)
-		}
-	}
-	if len(skillNames) == 0 {
-		return nil, errors.New("skm add で入れたスキルがありません")
-	}
-	return skillNames, nil
 }
 
 // checkUpdate は、スキルの最新の版を tmp の下にダウンロードし、入っているものと比べる。
@@ -164,30 +140,9 @@ func isEdited(found inventory.FoundSkill, recordedHash, latestHash string) (bool
 	return false, nil
 }
 
-// selectUpdates は、調べた結果を表示し、更新するものを返す。手元で直されたものは、force のときだけ含める。
-func selectUpdates(out io.Writer, checked []checkedSkill, force bool) []checkedSkill {
-	var updates []checkedSkill
-	for _, sk := range checked {
-		name := sk.found.Name
-		switch {
-		case sk.edited && force:
-			fmt.Fprintf(out, "%s: 手元の変更を捨てて、GitHub にある版にします\n", name)
-			updates = append(updates, sk)
-		case sk.edited && sk.hasNew:
-			fmt.Fprintf(out, "%s: 新しい版がありますが、手元で直しているので、そのままにします\n", name)
-		case sk.hasNew:
-			fmt.Fprintf(out, "%s: 新しい版があります\n", name)
-			updates = append(updates, sk)
-		default:
-			fmt.Fprintf(out, "%s: 最新です\n", name)
-		}
-	}
-	return updates
-}
-
-// confirmUpdate は、count 件を更新してよいかを聞く。y か Y と答えたときだけ true を返す。
-func confirmUpdate(cmd *cobra.Command, count int) (bool, error) {
-	fmt.Fprintf(cmd.OutOrStdout(), "%d 件を更新しますか？ [y/N] ", count)
+// confirmUpdate は、更新してよいかを聞く。y か Y と答えたときだけ true を返す。
+func confirmUpdate(cmd *cobra.Command) (bool, error) {
+	fmt.Fprint(cmd.OutOrStdout(), "更新しますか？ [y/N] ")
 
 	answer, err := bufio.NewReader(cmd.InOrStdin()).ReadString('\n')
 	if err != nil && !errors.Is(err, io.EOF) {

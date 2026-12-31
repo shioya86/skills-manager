@@ -37,7 +37,7 @@ func TestUpdate(t *testing.T) {
 	useTempHome(t)
 	addFromGitHub(t)
 
-	_, err := runSkmWithInput("y\n", "update")
+	_, err := runSkmWithInput("y\n", "update", "my-skill")
 	require.NoError(t, err)
 
 	requireContent(t, "新しい本文\n", skillFile(claudeAgent(t)))
@@ -51,7 +51,7 @@ func TestUpdateRemovesOldFiles(t *testing.T) {
 	require.NoError(t, err)
 	fakeDownload(t)
 
-	_, err = runSkmWithInput("y\n", "update")
+	_, err = runSkmWithInput("y\n", "update", "my-skill")
 	require.NoError(t, err)
 
 	require.NoFileExists(t, filepath.Join(claudeAgent(t).SkillsDir, "my-skill", "old.md"))
@@ -61,7 +61,7 @@ func TestUpdateRecordsHash(t *testing.T) {
 	useTempHome(t)
 	addFromGitHub(t)
 
-	_, err := runSkmWithInput("y\n", "update")
+	_, err := runSkmWithInput("y\n", "update", "my-skill")
 	require.NoError(t, err)
 
 	hash, err := skill.Hash(filepath.Join(claudeAgent(t).SkillsDir, "my-skill"))
@@ -75,7 +75,7 @@ func TestUpdateCanceled(t *testing.T) {
 	useTempHome(t)
 	addFromGitHub(t)
 
-	_, err := runSkmWithInput("n\n", "update")
+	_, err := runSkmWithInput("n\n", "update", "my-skill")
 	require.NoError(t, err)
 
 	requireContent(t, "本文\n", skillFile(claudeAgent(t)))
@@ -86,7 +86,7 @@ func TestUpdateKeepsEdited(t *testing.T) {
 	addFromGitHub(t)
 	require.NoError(t, os.WriteFile(skillFile(codexAgent(t)), []byte("手元で直した"), 0o644))
 
-	_, err := runSkmWithInput("y\n", "update")
+	_, err := runSkmWithInput("y\n", "update", "my-skill")
 	require.NoError(t, err)
 
 	requireContent(t, "本文\n", skillFile(claudeAgent(t)))
@@ -105,12 +105,14 @@ func TestUpdateForce(t *testing.T) {
 	requireContent(t, "新しい本文\n", skillFile(codexAgent(t)))
 }
 
-func TestUpdateForceWithoutName(t *testing.T) {
+func TestUpdateWithoutName(t *testing.T) {
 	useTempHome(t)
+	addFromGitHub(t)
 
-	_, err := runSkm("update", "--force")
+	_, err := runSkmWithInput("y\n", "update")
+	require.Error(t, err)
 
-	require.ErrorContains(t, err, "スキル名")
+	requireContent(t, "本文\n", skillFile(claudeAgent(t)))
 }
 
 func TestUpdateAfterPartialFailure(t *testing.T) {
@@ -118,7 +120,7 @@ func TestUpdateAfterPartialFailure(t *testing.T) {
 	addFromGitHub(t)
 	require.NoError(t, os.WriteFile(skillFile(claudeAgent(t)), []byte("新しい本文\n"), 0o644))
 
-	_, err := runSkmWithInput("y\n", "update")
+	_, err := runSkmWithInput("y\n", "update", "my-skill")
 	require.NoError(t, err)
 
 	requireContent(t, "新しい本文\n", skillFile(codexAgent(t)))
@@ -137,11 +139,11 @@ func TestUpdateMessage(t *testing.T) {
 	useTempHome(t)
 	addFromGitHub(t)
 
-	out, err := runSkmWithInput("y\n", "update")
+	out, err := runSkmWithInput("y\n", "update", "my-skill")
 
 	require.NoError(t, err)
 	require.Equal(t, `my-skill: 新しい版があります
-1 件を更新しますか？ [y/N] my-skill を更新しました（claude-code、codex）
+更新しますか？ [y/N] my-skill を更新しました（claude-code、codex）
 `, out)
 }
 
@@ -150,7 +152,7 @@ func TestUpdateMessageEdited(t *testing.T) {
 	addFromGitHub(t)
 	require.NoError(t, os.WriteFile(skillFile(claudeAgent(t)), []byte("手元で直した"), 0o644))
 
-	out, err := runSkm("update")
+	out, err := runSkm("update", "my-skill")
 
 	require.NoError(t, err)
 	require.Equal(t, "my-skill: 新しい版がありますが、手元で直しているので、そのままにします\n", out)
@@ -162,7 +164,7 @@ func TestUpdateMessageLatest(t *testing.T) {
 	_, err := runSkm("add", "owner/repo", "my-skill")
 	require.NoError(t, err)
 
-	out, err := runSkm("update")
+	out, err := runSkm("update", "my-skill")
 
 	require.NoError(t, err)
 	require.Equal(t, "my-skill: 最新です\n", out)
