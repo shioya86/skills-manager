@@ -64,10 +64,9 @@ func confirmRemove(cmd *cobra.Command, agents []agent.Agent, found inventory.Fou
 	return strings.TrimSpace(answer) == "y", nil
 }
 
-// remove は、スキルをオンに戻し、台帳の記録とフォルダを消す。
-// オフのまま消すと、同じ名前のスキルをまた入れたときに、最初からオフになる。
-// 途中で失敗しても、もう一度実行すれば続きから消せるよう、フォルダは最後にする。
+// remove は、スキルを agents から消す。フォルダのほか、オフの設定と台帳の記録も消え、元には戻せない。
 func remove(agents []agent.Agent, found inventory.FoundSkill) error {
+	// オフの設定が残ると、同じ名前のスキルをまた入れたときに、最初からオフになる。
 	for _, a := range agents {
 		if err := setDisabled(a, found.ByAgent[a.ID], false); err != nil {
 			return err
@@ -78,6 +77,7 @@ func remove(agents []agent.Agent, found inventory.FoundSkill) error {
 		return err
 	}
 
+	// 先にフォルダを消すと、途中で失敗したときに、もう一度 remove できない。
 	for _, a := range agents {
 		// RemoveAll は、フォルダがリンクなら、リンクだけを消す。
 		if err := os.RemoveAll(found.ByAgent[a.ID].Path); err != nil {
