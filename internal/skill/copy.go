@@ -18,7 +18,7 @@ func Copy(src, dst string) error {
 	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 		return err
 	}
-	// dst がすでにあれば、ここでエラーになる。
+	// 上書きして中身を失わないよう、dst がすでにあれば止める。
 	if err := os.Mkdir(dst, 0o755); err != nil {
 		return err
 	}
