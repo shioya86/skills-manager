@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// newSkillDir は、content を SKILL.md に持つスキルを一時フォルダに作り、その場所を返す。
 func newSkillDir(t *testing.T, content string) string {
 	t.Helper()
 	parent := t.TempDir()
