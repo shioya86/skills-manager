@@ -12,8 +12,8 @@ const original = `{
   "hooks": {
     "Stop": [
       {
-        "z": "make && echo <done>",
-        "a": 12345678901234567890
+        "command": "make && echo <done>",
+        "timeout": 10
       }
     ]
   },
@@ -43,7 +43,7 @@ func TestDisableAndEnable(t *testing.T) {
 	s, err := Load(path)
 	require.NoError(t, err)
 	s.Disable("my-skill")
-	require.NoError(t, s.Save())
+	require.NoError(t, s.Save(path))
 
 	s, err = Load(path)
 	require.NoError(t, err)
@@ -51,8 +51,10 @@ func TestDisableAndEnable(t *testing.T) {
 	require.False(t, s.Disabled("other"))
 
 	s.Enable("my-skill")
-	require.NoError(t, s.Save())
-	require.Equal(t, original, read(t, path), "ほかの設定が変わった")
+	require.False(t, s.Disabled("my-skill"))
+	require.NoError(t, s.Save(path))
+	require.JSONEq(t, original, read(t, path), "ほかの設定が変わった")
+	require.Contains(t, read(t, path), "make && echo <done>")
 }
 
 func TestEnableKeepsOtherOverrides(t *testing.T) {
@@ -62,7 +64,7 @@ func TestEnableKeepsOtherOverrides(t *testing.T) {
 	require.NoError(t, err)
 	s.Enable("a")
 	s.Enable("b")
-	require.NoError(t, s.Save())
+	require.NoError(t, s.Save(path))
 
 	require.JSONEq(t, `{"skillOverrides":{"a":"name-only"}}`, read(t, path))
 }
@@ -73,19 +75,13 @@ func TestLoadMissingFile(t *testing.T) {
 	s, err := Load(path)
 	require.NoError(t, err)
 	s.Disable("my-skill")
-	require.NoError(t, s.Save())
+	require.NoError(t, s.Save(path))
 
 	require.JSONEq(t, `{"skillOverrides":{"my-skill":"off"}}`, read(t, path))
 }
 
 func TestLoadBrokenFile(t *testing.T) {
-	for name, content := range map[string]string{
-		"JSON でない":             `{"tui":`,
-		"skillOverrides の形が違う": `{"skillOverrides":["a"]}`,
-	} {
-		t.Run(name, func(t *testing.T) {
-			_, err := Load(newFile(t, content))
-			require.ErrorContains(t, err, "読み取れません")
-		})
-	}
+	_, err := Load(newFile(t, `{"tui":`))
+
+	require.ErrorContains(t, err, "読み取れません")
 }

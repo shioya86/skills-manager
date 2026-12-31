@@ -9,14 +9,14 @@ import (
 )
 
 func newDisableCommand() *cobra.Command {
-	return newSwitchCommand("disable", "オフ", (*claudecode.Settings).Disable)
+	return newSwitchCommand("disable", "オフ", claudecode.Settings.Disable)
 }
 
 func newEnableCommand() *cobra.Command {
-	return newSwitchCommand("enable", "オン", (*claudecode.Settings).Enable)
+	return newSwitchCommand("enable", "オン", claudecode.Settings.Enable)
 }
 
-func newSwitchCommand(use, state string, change func(*claudecode.Settings, string)) *cobra.Command {
+func newSwitchCommand(use, state string, change func(claudecode.Settings, string)) *cobra.Command {
 	return &cobra.Command{
 		Use:   use + " <スキル名>",
 		Short: "Claude Code で、スキルを" + state + "にする",
@@ -34,12 +34,16 @@ func newSwitchCommand(use, state string, change func(*claudecode.Settings, strin
 				return fmt.Errorf("スキル %s は、Claude Code に入っていません", found.Name)
 			}
 
-			settings, err := loadClaudeSettings()
+			path, err := claudeSettingsPath()
+			if err != nil {
+				return err
+			}
+			settings, err := claudecode.Load(path)
 			if err != nil {
 				return err
 			}
 			change(settings, found.Name)
-			if err := settings.Save(); err != nil {
+			if err := settings.Save(path); err != nil {
 				return err
 			}
 

@@ -33,7 +33,11 @@ func newListCommand() *cobra.Command {
 				return err
 			}
 
-			settings, err := loadClaudeSettings()
+			settingsPath, err := claudeSettingsPath()
+			if err != nil {
+				return err
+			}
+			settings, err := claudecode.Load(settingsPath)
 			if err != nil {
 				return err
 			}
@@ -44,7 +48,7 @@ func newListCommand() *cobra.Command {
 }
 
 // printList は、entries を表にして w に書く。列は agents の順に並べる。
-func printList(w io.Writer, agents []agent.Agent, entries []inventory.FoundSkill, c *catalog.Catalog, settings *claudecode.Settings) error {
+func printList(w io.Writer, agents []agent.Agent, entries []inventory.FoundSkill, c *catalog.Catalog, settings claudecode.Settings) error {
 	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
 
 	fmt.Fprint(tw, "NAME\tmanaged")
