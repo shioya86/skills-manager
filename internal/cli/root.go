@@ -20,6 +20,7 @@ func NewRootCommand() *cobra.Command {
 	}
 	root.AddCommand(newListCommand())
 	root.AddCommand(newInfoCommand())
+	root.AddCommand(newAdoptCommand())
 
 	return root
 }

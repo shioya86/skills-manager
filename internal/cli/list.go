@@ -6,6 +6,7 @@ import (
 	"text/tabwriter"
 
 	"github.com/shioya86/skills-manager/internal/agent"
+	"github.com/shioya86/skills-manager/internal/catalog"
 	"github.com/shioya86/skills-manager/internal/inventory"
 	"github.com/spf13/cobra"
 )
@@ -22,32 +23,47 @@ func newListCommand() *cobra.Command {
 				return err
 			}
 
-			return printList(cmd.OutOrStdout(), agents, entries)
+			path, err := catalogPath()
+			if err != nil {
+				return err
+			}
+			c, err := catalog.Load(path)
+			if err != nil {
+				return err
+			}
+
+			return printList(cmd.OutOrStdout(), agents, entries, c)
 		},
 	}
 }
 
 // printList は、entries を表にして w に書く。列は agents の順に並べる。
-func printList(w io.Writer, agents []agent.Agent, entries []inventory.Entry) error {
+func printList(w io.Writer, agents []agent.Agent, entries []inventory.FoundSkill, c *catalog.Catalog) error {
 	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
 
-	fmt.Fprint(tw, "NAME")
+	fmt.Fprint(tw, "NAME\tmanaged")
 	for _, a := range agents {
 		fmt.Fprint(tw, "\t", a.ID)
 	}
 	fmt.Fprintln(tw)
 
 	for _, e := range entries {
-		fmt.Fprint(tw, e.Name)
+		_, managed := c.Skills[e.Name]
+		fmt.Fprint(tw, e.Name, "\t", mark(managed))
 		for _, a := range agents {
-			mark := "-"
-			if _, ok := e.ByAgent[a.ID]; ok {
-				mark = "yes"
-			}
-			fmt.Fprint(tw, "\t", mark)
+			_, ok := e.ByAgent[a.ID]
+			fmt.Fprint(tw, "\t", mark(ok))
 		}
 		fmt.Fprintln(tw)
 	}
 
 	return tw.Flush()
+}
+
+func mark(ok bool) string {
+	if ok {
+		return "yes"
+	}
+
+	return "-"
 }
