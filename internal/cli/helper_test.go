@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"os"
+	"slices"
 	"testing"
 
 	"github.com/shioya86/skills-manager/internal/agent"
@@ -10,28 +11,47 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// newHome は、Claude Code と Codex を使っている利用者のホームフォルダを作り、skm にそこを見させる。
-func newHome(t *testing.T) string {
+// useTempHome は、HOME を一時フォルダに変え、Claude Code と Codex を使っている状態にする。
+func useTempHome(t *testing.T) string {
 	t.Helper()
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	for _, a := range agent.All(home) {
-		require.NoError(t, os.Mkdir(a.ConfigDir, 0o755))
-	}
+	require.NoError(t, os.Mkdir(claudeAgent(t).ConfigDir, 0o755))
+	require.NoError(t, os.Mkdir(codexAgent(t).ConfigDir, 0o755))
 
 	return home
 }
 
-// addClaudeSkill は、Claude Code のスキルの置き場所に、content を SKILL.md に持つスキルを作る。
-func addClaudeSkill(t *testing.T, home, name, content string) {
+func claudeAgent(t *testing.T) agent.Agent {
 	t.Helper()
-	skilltest.AddSkill(t, agent.ClaudeCode(home).SkillsDir, name, content)
+	return findAgent(t, agent.IDClaudeCode)
+}
+
+func codexAgent(t *testing.T) agent.Agent {
+	t.Helper()
+	return findAgent(t, agent.IDCodex)
+}
+
+func findAgent(t *testing.T, id string) agent.Agent {
+	t.Helper()
+	all, err := agent.All()
+	require.NoError(t, err)
+	i := slices.IndexFunc(all, func(a agent.Agent) bool { return a.ID == id })
+	require.NotEqual(t, -1, i)
+
+	return all[i]
+}
+
+// addClaudeSkill は、Claude Code のスキルの置き場所に、content を SKILL.md に持つスキルを作る。
+func addClaudeSkill(t *testing.T, name, content string) {
+	t.Helper()
+	skilltest.AddSkill(t, claudeAgent(t).SkillsDir, name, content)
 }
 
 // addCodexSkill は、Codex のスキルの置き場所に、content を SKILL.md に持つスキルを作る。
-func addCodexSkill(t *testing.T, home, name, content string) {
+func addCodexSkill(t *testing.T, name, content string) {
 	t.Helper()
-	skilltest.AddSkill(t, agent.Codex(home).SkillsDir, name, content)
+	skilltest.AddSkill(t, codexAgent(t).SkillsDir, name, content)
 }
 
 // runSkm は、ターミナルで skm を実行するのと同じことをし、表示された文を返す。

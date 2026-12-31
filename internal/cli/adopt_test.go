@@ -4,17 +4,16 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/shioya86/skills-manager/internal/agent"
 	"github.com/shioya86/skills-manager/internal/catalog"
 	"github.com/shioya86/skills-manager/internal/skill"
 	"github.com/stretchr/testify/require"
 )
 
 func TestAdopt(t *testing.T) {
-	home := newHome(t)
-	claude := agent.ClaudeCode(home).SkillsDir
-	addClaudeSkill(t, home, "first", "本文")
-	addClaudeSkill(t, home, "second", "本文")
+	home := useTempHome(t)
+	claude := claudeAgent(t).SkillsDir
+	addClaudeSkill(t, "first", "本文")
+	addClaudeSkill(t, "second", "本文")
 	hash, err := skill.Hash(filepath.Join(claude, "first"))
 	require.NoError(t, err)
 
@@ -34,8 +33,8 @@ func TestAdopt(t *testing.T) {
 }
 
 func TestAdoptShownInList(t *testing.T) {
-	home := newHome(t)
-	addClaudeSkill(t, home, "my-skill", "本文")
+	useTempHome(t)
+	addClaudeSkill(t, "my-skill", "本文")
 
 	before, err := runSkm("list")
 	require.NoError(t, err)
@@ -50,8 +49,8 @@ func TestAdoptShownInList(t *testing.T) {
 }
 
 func TestAdoptTwice(t *testing.T) {
-	home := newHome(t)
-	addClaudeSkill(t, home, "my-skill", "本文")
+	useTempHome(t)
+	addClaudeSkill(t, "my-skill", "本文")
 
 	_, err := runSkm("adopt", "my-skill")
 	require.NoError(t, err)
@@ -60,9 +59,9 @@ func TestAdoptTwice(t *testing.T) {
 }
 
 func TestAdoptDifferentContent(t *testing.T) {
-	home := newHome(t)
-	addClaudeSkill(t, home, "my-skill", "こちら")
-	addCodexSkill(t, home, "my-skill", "あちら")
+	home := useTempHome(t)
+	addClaudeSkill(t, "my-skill", "こちら")
+	addCodexSkill(t, "my-skill", "あちら")
 
 	_, err := runSkm("adopt", "my-skill")
 
@@ -71,7 +70,7 @@ func TestAdoptDifferentContent(t *testing.T) {
 }
 
 func TestAdoptNotFound(t *testing.T) {
-	newHome(t)
+	useTempHome(t)
 
 	_, err := runSkm("adopt", "my-skill")
 

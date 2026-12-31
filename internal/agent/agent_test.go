@@ -8,28 +8,36 @@ import (
 )
 
 // 置き場所を間違えても気付けるよう、ここだけは文字で確かめる。
-func TestPaths(t *testing.T) {
-	claude := ClaudeCode("/home")
-	require.Equal(t, "/home/.claude", claude.ConfigDir)
-	require.Equal(t, "/home/.claude/skills", claude.SkillsDir)
+func TestAll(t *testing.T) {
+	t.Setenv("HOME", "/home")
 
-	codex := Codex("/home")
-	require.Equal(t, "/home/.codex", codex.ConfigDir)
-	require.Equal(t, "/home/.agents/skills", codex.SkillsDir)
+	got, err := All()
+
+	require.NoError(t, err)
+	require.Equal(t, []Agent{
+		{ID: "claude-code", Name: "Claude Code", ConfigDir: "/home/.claude", SkillsDir: "/home/.claude/skills"},
+		{ID: "codex", Name: "Codex", ConfigDir: "/home/.codex", SkillsDir: "/home/.agents/skills"},
+	}, got)
 }
 
 func TestDetect(t *testing.T) {
-	home := t.TempDir()
-	require.NoError(t, os.Mkdir(ClaudeCode(home).ConfigDir, 0o755))
+	t.Setenv("HOME", t.TempDir())
+	all, err := All()
+	require.NoError(t, err)
+	claude := all[0]
+	require.NoError(t, os.Mkdir(claude.ConfigDir, 0o755))
 
-	got := Detect(home)
+	got, err := Detect()
 
-	require.Equal(t, []Agent{ClaudeCode(home)}, got)
+	require.NoError(t, err)
+	require.Equal(t, []Agent{claude}, got)
 }
 
 func TestDetectNone(t *testing.T) {
-	home := t.TempDir()
-	got := Detect(home)
+	t.Setenv("HOME", t.TempDir())
 
+	got, err := Detect()
+
+	require.NoError(t, err)
 	require.Equal(t, []Agent{}, got)
 }
