@@ -28,7 +28,7 @@ func newListCommand() *cobra.Command {
 }
 
 // printList は、entries を表にして w に書く。列は agents の順に並べる。
-func printList(w io.Writer, agents []agent.Agent, entries []inventory.Entry) error {
+func printList(w io.Writer, agents []agent.Agent, entries []inventory.InstalledSkill) error {
 	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
 
 	fmt.Fprint(tw, "NAME")

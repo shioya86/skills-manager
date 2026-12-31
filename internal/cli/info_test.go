@@ -17,7 +17,7 @@ func TestPrintInfo(t *testing.T) {
 		{ID: "not-installed"}, // このスキルが置かれていないエージェント
 		{ID: agent.IDCodex},
 	}
-	entry := inventory.Entry{
+	entry := inventory.InstalledSkill{
 		Name: "my-skill",
 		ByAgent: map[string]skill.Skill{
 			agent.IDClaudeCode: {

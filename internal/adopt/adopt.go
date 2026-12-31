@@ -11,25 +11,25 @@ import (
 	"github.com/shioya86/skills-manager/internal/skill"
 )
 
-// Register は、e を c に足す。source は入手元で、わからなければ nil を渡す。
+// Register は、installed を c に足す。source は入手元で、わからなければ nil を渡す。
 // すでに登録されているときと、エージェントによって中身が違うときは、c を変えずにエラーを返す。
-func Register(c *catalog.Catalog, e inventory.Entry, source *catalog.Source) error {
-	hash, err := commonHash(e)
+func Register(c *catalog.Catalog, installed inventory.InstalledSkill, source *catalog.Source) error {
+	hash, err := commonHash(installed)
 	if err != nil {
 		return err
 	}
 
-	return c.Add(e.Name, catalog.Skill{Source: source, ContentHash: hash})
+	return c.Add(installed.Name, catalog.Skill{Source: source, ContentHash: hash})
 }
 
 // commonHash は、すべてのエージェントで中身が同じなら、そのハッシュを返す。
-func commonHash(e inventory.Entry) (string, error) {
+func commonHash(installed inventory.InstalledSkill) (string, error) {
 	common := ""
 	places := ""
 	same := true
 
-	for _, id := range slices.Sorted(maps.Keys(e.ByAgent)) {
-		path := e.ByAgent[id].Path
+	for _, id := range slices.Sorted(maps.Keys(installed.ByAgent)) {
+		path := installed.ByAgent[id].Path
 		hash, err := skill.Hash(path)
 		if err != nil {
 			return "", err
@@ -45,7 +45,7 @@ func commonHash(e inventory.Entry) (string, error) {
 	}
 
 	if !same {
-		return "", fmt.Errorf("スキル %s の中身が、場所によって違います。同じ中身にそろえてください%s", e.Name, places)
+		return "", fmt.Errorf("スキル %s の中身が、場所によって違います。同じ中身にそろえてください%s", installed.Name, places)
 	}
 
 	return common, nil
