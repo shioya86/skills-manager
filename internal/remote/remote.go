@@ -21,6 +21,8 @@ func Download(repo, skill, dir string) error {
 
 	// https://cli.github.com/manual/gh_skill_install
 	cmd := exec.Command("gh", "skill", "install", "--dir", dir, "--", repo, skill)
+	// gh が書くエラーの文を、stderr に溜める。つながないと捨てられる。
+	// https://pkg.go.dev/os/exec#Cmd
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 
