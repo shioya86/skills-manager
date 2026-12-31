@@ -46,10 +46,8 @@ func TestScanFollowsSymlink(t *testing.T) {
 	store := t.TempDir()
 	dir := t.TempDir()
 
-	// スキル本体の作成
 	skilltest.AddSkill(t, store, "linked", "")
 
-	// スキルの管理Dirにリンクの作成
 	err := os.Symlink(filepath.Join(store, "linked"), filepath.Join(dir, "linked"))
 	if err != nil {
 		t.Fatal(err)

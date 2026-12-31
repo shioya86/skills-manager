@@ -21,7 +21,7 @@ type Agent struct {
 	SkillsDir string
 }
 
-// All は、skm が対応するすべてのエージェントを返す。home は利用者のホームフォルダ。
+// All は、この端末で使っているかどうかによらず、skm が対応するすべてのエージェントを返す。
 func All(home string) []Agent {
 	return []Agent{
 		{
@@ -34,6 +34,7 @@ func All(home string) []Agent {
 			ID:        IDCodex,
 			Name:      "Codex",
 			ConfigDir: filepath.Join(home, ".codex"),
+			// Codex の公式の文書が定める置き場所。ConfigDir の下ではない。
 			SkillsDir: filepath.Join(home, ".agents/skills"),
 		},
 	}
