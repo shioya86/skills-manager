@@ -21,7 +21,6 @@ func AddSkill(t *testing.T, dir, name, content string) {
 }
 
 // UseFakeRemote は、GitHub につながず、name のスキルだけがあるように見せる。
-// gh の代わりに、同じ引数を受け取る小さなスクリプトを使わせる。
 func UseFakeRemote(t *testing.T, name string) {
 	t.Helper()
 	script := `#!/bin/sh

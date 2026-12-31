@@ -1,5 +1,4 @@
 // Package remote は、GitHub にあるスキルを扱う。
-// GitHub CLI の gh skill に任せていて、そのことを知っているのは、このパッケージだけ。
 package remote
 
 import (
@@ -10,7 +9,7 @@ import (
 	"strings"
 )
 
-// Download は、repo（owner/repo）にあるスキルを、dir の下にダウンロードする。入手元は SKILL.md に書かれる。
+// Download は、repo（owner/repo）にあるスキルを、dir の下にダウンロードする。
 func Download(repo, skill, dir string) error {
 	if strings.Count(repo, "/") != 1 {
 		return fmt.Errorf("リポジトリ %q は、owner/repo の形で書いてください", repo)
