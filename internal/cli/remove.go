@@ -67,10 +67,8 @@ func confirmRemove(cmd *cobra.Command, agents []agent.Agent, found inventory.Fou
 // remove は、スキルを agents から消す。フォルダのほか、オフの設定と台帳の記録も消え、元には戻せない。
 func remove(agents []agent.Agent, found inventory.FoundSkill) error {
 	// オフの設定が残ると、同じ名前のスキルをまた入れたときに、最初からオフになる。
-	for _, a := range agents {
-		if err := enable(a, found.ByAgent[a.ID]); err != nil {
-			return err
-		}
+	if err := enable(agents, found); err != nil {
+		return err
 	}
 
 	if err := removeFromCatalog(found.Name); err != nil {
