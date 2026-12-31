@@ -17,6 +17,16 @@ const (
 )
 
 // Settings は、Claude Code の設定ファイル（settings.json）の中身。
+// スキルをオフにすると、次のようになる。
+//
+//	{
+//	  "skillOverrides": {
+//	    "my-skill": "off"
+//	  },
+//	  "hooks": { … }
+//	}
+//
+// https://code.claude.com/docs/en/skills#override-skill-visibility-from-settings
 type Settings struct {
 	SkillOverrides map[string]string `json:"skillOverrides,omitempty"`
 	// Others は、ほかのすべての設定。embed を付けると、上にない項目がここに入る。

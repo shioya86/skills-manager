@@ -15,6 +15,16 @@ import (
 const fileName = "config.toml"
 
 // Settings は、Codex の設定ファイル（config.toml）の中身。
+// スキルをオフにすると、次のようになる。
+//
+//	model = "…"
+//
+//	[[skills.config]]
+//	name = "my-skill"
+//	enabled = false
+//
+// https://developers.openai.com/codex/skills
+//
 // コメントや並び順を壊さないよう、文字のまま持ち、末尾に足すか、足したものを消すだけにする。
 type Settings struct {
 	text string
@@ -81,7 +91,6 @@ func (s *Settings) Save(configDir string) error {
 }
 
 // rule は、スキルのオン、オフの指定（[[skills.config]]）。スキルは、名前か SKILL.md の場所で指す。
-// https://developers.openai.com/codex/skills
 type rule struct {
 	Name    string
 	Path    string
