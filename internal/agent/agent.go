@@ -21,8 +21,13 @@ type Agent struct {
 	SkillsDir string
 }
 
-// All は、skm が対応するすべてのエージェントを返す。home は利用者のホームフォルダ。
-func All(home string) []Agent {
+// All は、skm が対応するすべてのエージェントを返す。
+func All() ([]Agent, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return nil, err
+	}
+
 	return []Agent{
 		{
 			ID:        IDClaudeCode,
@@ -36,13 +41,18 @@ func All(home string) []Agent {
 			ConfigDir: filepath.Join(home, ".codex"),
 			SkillsDir: filepath.Join(home, ".agents/skills"),
 		},
-	}
+	}, nil
 }
 
 // Detect は、この端末で使っているエージェントだけを返す。なければ空のスライスを返す。
-func Detect(home string) []Agent {
+func Detect() ([]Agent, error) {
+	all, err := All()
+	if err != nil {
+		return nil, err
+	}
+
 	agents := []Agent{}
-	for _, a := range All(home) {
+	for _, a := range all {
 		if _, err := os.Stat(a.ConfigDir); err != nil {
 			continue
 		}
@@ -50,5 +60,5 @@ func Detect(home string) []Agent {
 		agents = append(agents, a)
 	}
 
-	return agents
+	return agents, nil
 }

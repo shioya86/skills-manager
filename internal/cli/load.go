@@ -10,12 +10,10 @@ import (
 )
 
 func load() ([]agent.Agent, []inventory.FoundSkill, error) {
-	home, err := os.UserHomeDir()
+	agents, err := agent.Detect()
 	if err != nil {
 		return nil, nil, err
 	}
-
-	agents := agent.Detect(home)
 
 	entries, err := inventory.Collect(agents)
 
