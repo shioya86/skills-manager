@@ -58,3 +58,27 @@ func TestHashMissingDir(t *testing.T) {
 	_, err := Hash(filepath.Join(t.TempDir(), "none"))
 	require.Error(t, err)
 }
+
+func TestHashIgnoresDSStore(t *testing.T) {
+	dir := newSkillDir(t, "本文")
+	before := mustHash(t, dir)
+	writeFile(t, filepath.Join(dir, ".DS_Store"), "x")
+
+	require.Equal(t, before, mustHash(t, dir))
+}
+
+func TestHashFollowsLinkToDir(t *testing.T) {
+	dir := newSkillDir(t, "本文")
+	link := filepath.Join(t.TempDir(), "link")
+	require.NoError(t, os.Symlink(dir, link))
+
+	require.Equal(t, mustHash(t, dir), mustHash(t, link))
+}
+
+func TestHashRejectsLinkInside(t *testing.T) {
+	dir := newSkillDir(t, "本文")
+	require.NoError(t, os.Symlink("SKILL.md", filepath.Join(dir, "link.md")))
+
+	_, err := Hash(dir)
+	require.ErrorContains(t, err, "link.md")
+}

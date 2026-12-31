@@ -11,6 +11,7 @@ import (
 
 // Hash は、dir の中身全体を表すハッシュを "sha256:…" の形で返す。
 // 中のファイルの相対パスと中身が同じなら、どこに置いたフォルダでも同じ値になる。
+// macOS が作る .DS_Store は数えない。中にリンクなどがあれば、エラーを返す。
 func Hash(dir string) (string, error) {
 	// filepath.WalkDir は dir 自体がリンクだと中に入らないため、os.DirFS を使う。
 	fsys := os.DirFS(dir)
@@ -21,8 +22,11 @@ func Hash(dir string) (string, error) {
 		if err != nil {
 			return err
 		}
-		if d.IsDir() {
+		if d.IsDir() || d.Name() == ".DS_Store" {
 			return nil
+		}
+		if !d.Type().IsRegular() {
+			return fmt.Errorf("%s は普通のファイルではありません", path)
 		}
 
 		sum, err := hashFile(fsys, path)
