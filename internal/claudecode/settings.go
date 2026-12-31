@@ -88,5 +88,8 @@ func (s *Settings) Save(configDir string) error {
 	if err := os.WriteFile(tmp, append(data, '\n'), 0o600); err != nil {
 		return fmt.Errorf("Claude Code の設定を書けません: %w", err)
 	}
-	return os.Rename(tmp, path)
+	if err := os.Rename(tmp, path); err != nil {
+		return fmt.Errorf("Claude Code の設定を書けません: %w", err)
+	}
+	return nil
 }

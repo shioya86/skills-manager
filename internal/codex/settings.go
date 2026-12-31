@@ -90,7 +90,10 @@ func (s *Settings) Save(configDir string) error {
 	if err := os.WriteFile(tmp, []byte(s.text), 0o600); err != nil {
 		return fmt.Errorf("Codex の設定を書けません: %w", err)
 	}
-	return os.Rename(tmp, path)
+	if err := os.Rename(tmp, path); err != nil {
+		return fmt.Errorf("Codex の設定を書けません: %w", err)
+	}
+	return nil
 }
 
 // rule は、スキルのオン、オフの指定（[[skills.config]]）。スキルは、名前か SKILL.md の場所で指す。
