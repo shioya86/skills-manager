@@ -3,21 +3,26 @@ package claudecode
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 )
 
-const original = `{
+const enabledFile = `{
   "tui": "fullscreen",
-  "hooks": {
-    "Stop": [
-      {
-        "command": "make && echo <done>",
-        "timeout": 10
-      }
-    ]
+  "env": {
+    "MESSAGE": "a && b <c>"
+  }
+}
+`
+
+const disabledFile = `{
+  "skillOverrides": {
+    "my-skill": "off"
+  },
+  "tui": "fullscreen",
+  "env": {
+    "MESSAGE": "a && b <c>"
   }
 }
 `
@@ -38,25 +43,34 @@ func read(t *testing.T, dir string) string {
 	return string(data)
 }
 
-func TestDisableAndEnable(t *testing.T) {
-	dir := newConfigDir(t, original)
+func TestDisable(t *testing.T) {
+	dir := newConfigDir(t, enabledFile)
 
 	s, err := Load(dir)
 	require.NoError(t, err)
 	s.Disable("my-skill")
 	require.NoError(t, s.Save(dir))
-	disabled := strings.Replace(original, "{\n", "{\n  \"skillOverrides\": {\n    \"my-skill\": \"off\"\n  },\n", 1)
-	require.Equal(t, disabled, read(t, dir))
 
-	s, err = Load(dir)
+	require.Equal(t, disabledFile, read(t, dir))
+}
+
+func TestEnable(t *testing.T) {
+	dir := newConfigDir(t, disabledFile)
+
+	s, err := Load(dir)
 	require.NoError(t, err)
+	s.Enable("my-skill")
+	require.NoError(t, s.Save(dir))
+
+	require.Equal(t, enabledFile, read(t, dir))
+}
+
+func TestIsDisabled(t *testing.T) {
+	s, err := Load(newConfigDir(t, disabledFile))
+	require.NoError(t, err)
+
 	require.True(t, s.IsDisabled("my-skill"))
 	require.False(t, s.IsDisabled("other"))
-
-	s.Enable("my-skill")
-	require.False(t, s.IsDisabled("my-skill"))
-	require.NoError(t, s.Save(dir))
-	require.Equal(t, original, read(t, dir), "ほかの設定が変わった")
 }
 
 func TestEnableKeepsOtherOverrides(t *testing.T) {

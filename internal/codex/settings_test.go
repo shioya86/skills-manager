@@ -8,11 +8,22 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const original = `# 自分のメモ
+const enabledFile = `# 自分のメモ
 model = "some-model"
 
 [tools]
 web_search = true # 検索を使う
+`
+
+const disabledFile = `# 自分のメモ
+model = "some-model"
+
+[tools]
+web_search = true # 検索を使う
+
+[[skills.config]]
+name = "my-skill"
+enabled = false
 `
 
 func newConfigDir(t *testing.T, content string) string {
@@ -31,23 +42,34 @@ func read(t *testing.T, dir string) string {
 	return string(data)
 }
 
-func TestDisableAndEnable(t *testing.T) {
-	dir := newConfigDir(t, original)
+func TestDisable(t *testing.T) {
+	dir := newConfigDir(t, enabledFile)
 
 	s, err := Load(dir)
 	require.NoError(t, err)
 	s.Disable("my-skill")
 	require.NoError(t, s.Save(dir))
-	require.Equal(t, original+"\n[[skills.config]]\nname = \"my-skill\"\nenabled = false\n", read(t, dir))
 
-	s, err = Load(dir)
+	require.Equal(t, disabledFile, read(t, dir))
+}
+
+func TestEnable(t *testing.T) {
+	dir := newConfigDir(t, disabledFile)
+
+	s, err := Load(dir)
 	require.NoError(t, err)
-	require.True(t, s.IsDisabled("my-skill"))
-	require.False(t, s.IsDisabled("other"))
-
 	s.Enable("my-skill")
 	require.NoError(t, s.Save(dir))
-	require.Equal(t, original, read(t, dir), "ほかの設定が変わった")
+
+	require.Equal(t, enabledFile, read(t, dir))
+}
+
+func TestIsDisabled(t *testing.T) {
+	s, err := Load(newConfigDir(t, disabledFile))
+	require.NoError(t, err)
+
+	require.True(t, s.IsDisabled("my-skill"))
+	require.False(t, s.IsDisabled("other"))
 }
 
 func TestEnableRuleWrittenByOthers(t *testing.T) {
