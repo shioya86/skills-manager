@@ -30,7 +30,7 @@ func newRemoveCommand() *cobra.Command {
 			}
 			agents = agentsWith(agents, found)
 
-			ok, err := confirmRemove(cmd.InOrStdin(), cmd.OutOrStdout(), agents, found)
+			ok, err := confirmRemove(cmd, agents, found)
 			if err != nil {
 				return err
 			}
@@ -49,14 +49,15 @@ func newRemoveCommand() *cobra.Command {
 }
 
 // confirmRemove は、消すフォルダを見せて、消してよいかを聞く。y と答えたときだけ true を返す。
-func confirmRemove(in io.Reader, out io.Writer, agents []agent.Agent, found inventory.FoundSkill) (bool, error) {
+func confirmRemove(cmd *cobra.Command, agents []agent.Agent, found inventory.FoundSkill) (bool, error) {
+	out := cmd.OutOrStdout()
 	fmt.Fprintln(out, "次のフォルダを消します。元には戻せません。")
 	for _, a := range agents {
 		fmt.Fprintf(out, "  %s\n", found.ByAgent[a.ID].Path)
 	}
 	fmt.Fprint(out, "消しますか？ [y/N] ")
 
-	answer, err := bufio.NewReader(in).ReadString('\n')
+	answer, err := bufio.NewReader(cmd.InOrStdin()).ReadString('\n')
 	if err != nil && !errors.Is(err, io.EOF) {
 		return false, err
 	}
