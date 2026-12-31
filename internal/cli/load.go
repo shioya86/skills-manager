@@ -7,7 +7,7 @@ import (
 	"github.com/shioya86/skills-manager/internal/inventory"
 )
 
-func load() ([]agent.Agent, []inventory.InstalledSkill, error) {
+func load() ([]agent.Agent, []inventory.FoundSkill, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return nil, nil, err

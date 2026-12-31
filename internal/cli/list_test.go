@@ -20,7 +20,7 @@ func TestPrintList(t *testing.T) {
 		},
 	}
 
-	entries := []inventory.InstalledSkill{
+	entries := []inventory.FoundSkill{
 		{
 			Name:    "alone",
 			ByAgent: map[string]skill.Skill{agent.IDClaudeCode: {}},

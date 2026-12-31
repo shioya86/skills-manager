@@ -12,26 +12,26 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// newInstalled は、contents のキーのエージェントごとに、その中身のスキルを作る。
-func newInstalled(t *testing.T, contents map[string]string) inventory.InstalledSkill {
+// newFound は、contents のキーのエージェントごとに、その中身のスキルを作る。
+func newFound(t *testing.T, contents map[string]string) inventory.FoundSkill {
 	t.Helper()
-	installed := inventory.InstalledSkill{Name: "my-skill", ByAgent: map[string]skill.Skill{}}
+	found := inventory.FoundSkill{Name: "my-skill", ByAgent: map[string]skill.Skill{}}
 	for id, content := range contents {
 		dir := t.TempDir()
-		skilltest.AddSkill(t, dir, installed.Name, content)
-		installed.ByAgent[id] = skill.Skill{Name: installed.Name, Path: filepath.Join(dir, installed.Name)}
+		skilltest.AddSkill(t, dir, found.Name, content)
+		found.ByAgent[id] = skill.Skill{Name: found.Name, Path: filepath.Join(dir, found.Name)}
 	}
 
-	return installed
+	return found
 }
 
 func TestRegister(t *testing.T) {
 	c := catalog.New()
-	installed := newInstalled(t, map[string]string{agent.IDClaudeCode: "本文"})
-	want, err := skill.Hash(installed.ByAgent[agent.IDClaudeCode].Path)
+	found := newFound(t, map[string]string{agent.IDClaudeCode: "本文"})
+	want, err := skill.Hash(found.ByAgent[agent.IDClaudeCode].Path)
 	require.NoError(t, err)
 
-	require.NoError(t, Register(c, installed, nil))
+	require.NoError(t, Register(c, found, nil))
 
 	require.Equal(t, map[string]catalog.ManagedSkill{
 		"my-skill": {ContentHash: want},
@@ -41,10 +41,10 @@ func TestRegister(t *testing.T) {
 
 func TestRegisterWithSource(t *testing.T) {
 	c := catalog.New()
-	installed := newInstalled(t, map[string]string{agent.IDClaudeCode: "本文"})
+	found := newFound(t, map[string]string{agent.IDClaudeCode: "本文"})
 	source := &catalog.Source{Repo: "owner/repo", Path: "skills/my-skill", Ref: "main", Commit: "abc"}
 
-	require.NoError(t, Register(c, installed, source))
+	require.NoError(t, Register(c, found, source))
 
 	require.Equal(t, source, c.Skills["my-skill"].Source)
 	require.NoError(t, c.Validate())
@@ -52,20 +52,20 @@ func TestRegisterWithSource(t *testing.T) {
 
 func TestRegisterSameContentInBoth(t *testing.T) {
 	c := catalog.New()
-	installed := newInstalled(t, map[string]string{agent.IDClaudeCode: "同じ", agent.IDCodex: "同じ"})
+	found := newFound(t, map[string]string{agent.IDClaudeCode: "同じ", agent.IDCodex: "同じ"})
 
-	require.NoError(t, Register(c, installed, nil))
+	require.NoError(t, Register(c, found, nil))
 	require.Contains(t, c.Skills, "my-skill")
 }
 
 func TestRegisterStopsWhenContentDiffers(t *testing.T) {
 	c := catalog.New()
-	installed := newInstalled(t, map[string]string{agent.IDClaudeCode: "こちら", agent.IDCodex: "あちら"})
+	found := newFound(t, map[string]string{agent.IDClaudeCode: "こちら", agent.IDCodex: "あちら"})
 
-	err := Register(c, installed, nil)
+	err := Register(c, found, nil)
 
-	require.ErrorContains(t, err, installed.ByAgent[agent.IDClaudeCode].Path)
-	require.ErrorContains(t, err, installed.ByAgent[agent.IDCodex].Path)
+	require.ErrorContains(t, err, found.ByAgent[agent.IDClaudeCode].Path)
+	require.ErrorContains(t, err, found.ByAgent[agent.IDCodex].Path)
 	require.Empty(t, c.Skills)
 }
 
@@ -73,8 +73,8 @@ func TestRegisterStopsWhenAlreadyRegistered(t *testing.T) {
 	c := catalog.New()
 	before := catalog.ManagedSkill{ContentHash: "前の値"}
 	c.Skills["my-skill"] = before
-	installed := newInstalled(t, map[string]string{agent.IDClaudeCode: "本文"})
+	found := newFound(t, map[string]string{agent.IDClaudeCode: "本文"})
 
-	require.ErrorContains(t, Register(c, installed, nil), "すでに")
+	require.ErrorContains(t, Register(c, found, nil), "すでに")
 	require.Equal(t, before, c.Skills["my-skill"])
 }

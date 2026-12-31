@@ -12,7 +12,7 @@ import (
 
 // printInfo は、スキル 1 つの詳細を w に書く。
 // 置き場所と説明はエージェントごとに違うことがあるため、agents の順にすべて並べる。
-func printInfo(w io.Writer, agents []agent.Agent, e inventory.InstalledSkill) error {
+func printInfo(w io.Writer, agents []agent.Agent, e inventory.FoundSkill) error {
 	var b strings.Builder
 
 	fmt.Fprintln(&b, e.Name)
