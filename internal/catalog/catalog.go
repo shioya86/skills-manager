@@ -15,15 +15,6 @@ import (
 // FormatVersion は、この版の skm が読み書きできる台帳の形の番号。
 const FormatVersion = 1
 
-// Kind はスキルの種類。
-type Kind string
-
-const (
-	KindOwn      Kind = "own"      // 自作。本体を保管庫の Git に入れる
-	KindExternal Kind = "external" // 外部。入手元と版だけを記録する
-	KindUnknown  Kind = "unknown"  // 入手元不明。更新と再現の対象にしない
-)
-
 // Catalog は台帳の全体。Skills のキーはスキルの名前。
 type Catalog struct {
 	Version int              `json:"version"`
@@ -32,12 +23,16 @@ type Catalog struct {
 
 // Skill は台帳の 1 件。有効か退避中かは端末ごとに違うため、ここには持たない。
 type Skill struct {
-	Kind           Kind    `json:"kind"`
 	Source         *Source `json:"source,omitempty"`
 	ContentHash    string  `json:"contentHash,omitempty"`
 	Pinned         bool    `json:"pinned,omitempty"`
 	PreviousCommit string  `json:"previousCommit,omitempty"`
 	ForkedFrom     *Fork   `json:"forkedFrom,omitempty"`
+}
+
+// Updatable は、入手元から更新できるスキルかを返す。
+func (s Skill) Updatable() bool {
+	return s.Source != nil
 }
 
 // Source は外部のスキルの入手元。Ref は更新を追う先、Commit はいま入っている版。
@@ -152,23 +147,21 @@ func (c *Catalog) Validate() error {
 }
 
 func (s Skill) validate() error {
-	switch s.Kind {
-	case KindExternal:
-		if s.Source == nil || s.Source.Repo == "" || s.Source.Path == "" || s.Source.Ref == "" || s.Source.Commit == "" {
-			return errors.New("外部のスキルには、入手元の repo、path、ref、commit が要ります")
+	if s.Source == nil {
+		if s.Pinned || s.PreviousCommit != "" {
+			return errors.New("pinned と previousCommit は、入手元のあるスキルだけが持てます")
 		}
-		if s.ContentHash == "" {
-			return errors.New("外部のスキルには contentHash が要ります")
-		}
-	case KindOwn, KindUnknown:
-		if s.Source != nil || s.Pinned || s.PreviousCommit != "" {
-			return errors.New("source、pinned、previousCommit は、外部のスキルだけが持てます")
-		}
-	default:
-		return fmt.Errorf("種類 %q は使えません（own、external、unknown のどれか）", s.Kind)
+		return nil
 	}
-	if s.ForkedFrom != nil && s.Kind != KindOwn {
-		return errors.New("forkedFrom は、自作のスキルだけが持てます")
+
+	if s.Source.Repo == "" || s.Source.Path == "" || s.Source.Ref == "" || s.Source.Commit == "" {
+		return errors.New("入手元には、repo、path、ref、commit が要ります")
+	}
+	if s.ContentHash == "" {
+		return errors.New("入手元のあるスキルには contentHash が要ります")
+	}
+	if s.ForkedFrom != nil {
+		return errors.New("forkedFrom は、入手元のないスキルだけが持てます")
 	}
 	return nil
 }
