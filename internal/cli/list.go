@@ -23,7 +23,11 @@ func newListCommand() *cobra.Command {
 				return err
 			}
 
-			c, err := catalog.Load()
+			path, err := catalogPath()
+			if err != nil {
+				return err
+			}
+			c, err := catalog.Load(path)
 			if err != nil {
 				return err
 			}

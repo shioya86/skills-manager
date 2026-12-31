@@ -10,7 +10,7 @@ import (
 )
 
 func TestAdopt(t *testing.T) {
-	useTempHome(t)
+	home := useTempHome(t)
 	claude := claudeAgent(t).SkillsDir
 	addClaudeSkill(t, "first", "本文")
 	addClaudeSkill(t, "second", "本文")
@@ -23,7 +23,7 @@ func TestAdopt(t *testing.T) {
 	_, err = runSkm("adopt", "second")
 	require.NoError(t, err)
 
-	c, err := catalog.Load()
+	c, err := catalog.Load(filepath.Join(home, ".skm", "catalog.json"))
 	require.NoError(t, err)
 	require.Len(t, c.Skills, 2)
 	require.Equal(t, hash, c.Skills["first"].ContentHash)

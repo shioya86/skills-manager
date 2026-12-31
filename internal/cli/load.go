@@ -2,6 +2,8 @@ package cli
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/shioya86/skills-manager/internal/agent"
@@ -21,6 +23,15 @@ func load() ([]agent.Agent, []inventory.FoundSkill, error) {
 	}
 
 	return agents, entries, nil
+}
+
+func catalogPath() (string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+
+	return filepath.Join(home, ".skm", "catalog.json"), nil
 }
 
 // findSkill は、名前の合うスキルと、それが入っているエージェントを返す。なければエラーを返す。

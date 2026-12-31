@@ -84,7 +84,9 @@ func fakeDownload(t *testing.T) {
 // loadCatalog は、保存された台帳を読む。
 func loadCatalog(t *testing.T) *catalog.Catalog {
 	t.Helper()
-	c, err := catalog.Load()
+	path, err := catalogPath()
+	require.NoError(t, err)
+	c, err := catalog.Load(path)
 	require.NoError(t, err)
 
 	return c
@@ -93,9 +95,8 @@ func loadCatalog(t *testing.T) *catalog.Catalog {
 // breakCatalog は、台帳を、読めない中身にする。
 func breakCatalog(t *testing.T) {
 	t.Helper()
-	home, err := os.UserHomeDir()
+	path, err := catalogPath()
 	require.NoError(t, err)
-	path := filepath.Join(home, ".skm", "catalog.json")
 	require.NoError(t, os.Mkdir(filepath.Dir(path), 0o755))
 	require.NoError(t, os.WriteFile(path, []byte("{"), 0o644))
 }

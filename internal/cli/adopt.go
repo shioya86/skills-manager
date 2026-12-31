@@ -19,7 +19,11 @@ func newAdoptCommand() *cobra.Command {
 				return err
 			}
 
-			if err := adopt(found); err != nil {
+			path, err := catalogPath()
+			if err != nil {
+				return err
+			}
+			if err := adopt(path, found); err != nil {
 				return err
 			}
 
@@ -29,8 +33,8 @@ func newAdoptCommand() *cobra.Command {
 	}
 }
 
-func adopt(found inventory.FoundSkill) error {
-	c, err := catalog.Load()
+func adopt(catalogPath string, found inventory.FoundSkill) error {
+	c, err := catalog.Load(catalogPath)
 	if err != nil {
 		return err
 	}
@@ -43,5 +47,5 @@ func adopt(found inventory.FoundSkill) error {
 		return err
 	}
 
-	return c.Save()
+	return c.Save(catalogPath)
 }

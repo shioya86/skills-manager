@@ -54,21 +54,8 @@ func (c *Catalog) Remove(name string) {
 	delete(c.Skills, name)
 }
 
-// filePath は、台帳の場所を返す。
-func filePath() (string, error) {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(home, ".skm", "catalog.json"), nil
-}
-
 // Load は台帳を読む。まだなければ、空の台帳を返す。知らない項目があれば、書き戻すときに失わないようエラーにする。
-func Load() (*Catalog, error) {
-	path, err := filePath()
-	if err != nil {
-		return nil, err
-	}
+func Load(path string) (*Catalog, error) {
 	data, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return New(), nil
@@ -105,11 +92,7 @@ func Load() (*Catalog, error) {
 }
 
 // Save は台帳を書く。途中で失敗しても元の台帳が壊れないよう、別の名前で書いてから置き換える。
-func (c *Catalog) Save() error {
-	path, err := filePath()
-	if err != nil {
-		return err
-	}
+func (c *Catalog) Save(path string) error {
 	if err := c.Validate(); err != nil {
 		return err
 	}

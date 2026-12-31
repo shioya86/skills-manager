@@ -44,7 +44,11 @@ func newAddCommand() *cobra.Command {
 
 // add は、repo にあるスキルを、すべての agents に入れ、入手元と中身のハッシュを台帳に書く。
 func add(repo, name string, agents []agent.Agent) error {
-	c, err := catalog.Load()
+	path, err := catalogPath()
+	if err != nil {
+		return err
+	}
+	c, err := catalog.Load(path)
 	if err != nil {
 		return err
 	}
@@ -70,7 +74,7 @@ func add(repo, name string, agents []agent.Agent) error {
 		return err
 	}
 	// 写した後に書くと、書けなかったときに、入手元のわからないスキルが残る。
-	if err := c.Save(); err != nil {
+	if err := c.Save(path); err != nil {
 		return err
 	}
 

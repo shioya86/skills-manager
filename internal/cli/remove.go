@@ -61,8 +61,12 @@ func confirmRemove(cmd *cobra.Command, found inventory.FoundSkill, agents []agen
 
 // remove は、スキルを agents から消す。フォルダのほか、オフの設定と台帳の記録も消え、元には戻せない。
 func remove(found inventory.FoundSkill, agents []agent.Agent) error {
+	path, err := catalogPath()
+	if err != nil {
+		return err
+	}
 	// 読めない台帳があるときに途中まで変わらないよう、先に読む。
-	c, err := catalog.Load()
+	c, err := catalog.Load(path)
 	if err != nil {
 		return err
 	}
@@ -74,7 +78,7 @@ func remove(found inventory.FoundSkill, agents []agent.Agent) error {
 
 	if _, ok := c.Skills[found.Name]; ok {
 		c.Remove(found.Name)
-		if err := c.Save(); err != nil {
+		if err := c.Save(path); err != nil {
 			return err
 		}
 	}

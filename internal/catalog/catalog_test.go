@@ -10,16 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// useTempHome は、ホームを一時フォルダに変え、台帳の場所を返す。
-func useTempHome(t *testing.T) string {
-	t.Helper()
-	home := t.TempDir()
-	t.Setenv("HOME", home)
-	return filepath.Join(home, ".skm", "catalog.json")
-}
-
 func TestSaveAndLoad(t *testing.T) {
-	path := useTempHome(t)
+	path := filepath.Join(t.TempDir(), "catalog.json")
 	want := New()
 	want.Skills["my-review"] = ManagedSkill{}
 	want.Skills["git-commit"] = ManagedSkill{
@@ -28,11 +20,11 @@ func TestSaveAndLoad(t *testing.T) {
 	}
 	want.Skills["found"] = ManagedSkill{ContentHash: "sha256:11"}
 	for range 2 { // 2 回目は上書き
-		if err := want.Save(); err != nil {
+		if err := want.Save(path); err != nil {
 			t.Fatal(err)
 		}
 	}
-	got, err := Load()
+	got, err := Load(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,12 +49,11 @@ func TestLoadRejects(t *testing.T) {
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
-			path := useTempHome(t)
-			require.NoError(t, os.Mkdir(filepath.Dir(path), 0o755))
+			path := filepath.Join(t.TempDir(), "catalog.json")
 			if err := os.WriteFile(path, []byte(c.json), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			_, err := Load()
+			_, err := Load(path)
 			if err == nil || !strings.Contains(err.Error(), c.want) {
 				t.Errorf("err = %v, want に %q を含む", err, c.want)
 			}
@@ -71,14 +62,14 @@ func TestLoadRejects(t *testing.T) {
 }
 
 func TestSaveKeepsFileWhenInvalid(t *testing.T) {
-	path := useTempHome(t)
-	if err := New().Save(); err != nil {
+	path := filepath.Join(t.TempDir(), "catalog.json")
+	if err := New().Save(path); err != nil {
 		t.Fatal(err)
 	}
 	before, _ := os.ReadFile(path)
 	bad := New()
 	bad.Skills["a"] = ManagedSkill{Source: &Source{}}
-	if err := bad.Save(); err == nil {
+	if err := bad.Save(path); err == nil {
 		t.Fatal("規則に合わない台帳を書けてしまった")
 	}
 	after, _ := os.ReadFile(path)
