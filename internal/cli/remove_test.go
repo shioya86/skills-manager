@@ -36,6 +36,36 @@ func TestRemoveCanceled(t *testing.T) {
 	require.DirExists(t, mySkill.Path)
 }
 
+func TestRemoveUpperCaseYes(t *testing.T) {
+	useTempHome(t)
+	mySkill := addClaudeSkill(t, "my-skill", "本文")
+
+	_, err := runSkmWithInput("Y\n", "remove", "my-skill")
+	require.NoError(t, err)
+
+	require.NoDirExists(t, mySkill.Path)
+}
+
+func TestRemoveBrokenCatalog(t *testing.T) {
+	useTempHome(t)
+	mySkill := addClaudeSkill(t, "my-skill", "本文")
+	before := &claudecode.Settings{}
+	before.Disable(mySkill)
+	require.NoError(t, before.Save(claudeAgent(t).ConfigDir))
+	path, err := catalogPath()
+	require.NoError(t, err)
+	require.NoError(t, os.Mkdir(filepath.Dir(path), 0o755))
+	require.NoError(t, os.WriteFile(path, []byte("{"), 0o644))
+
+	_, err = runSkmWithInput("y\n", "remove", "my-skill")
+	require.ErrorContains(t, err, "台帳")
+
+	require.DirExists(t, mySkill.Path)
+	after, err := claudecode.Load(claudeAgent(t).ConfigDir)
+	require.NoError(t, err)
+	require.True(t, after.IsDisabled(mySkill), "消していないのにオンになった")
+}
+
 func TestRemoveEnables(t *testing.T) {
 	useTempHome(t)
 	mySkill := addClaudeSkill(t, "my-skill", "本文")
@@ -52,7 +82,7 @@ func TestRemoveEnables(t *testing.T) {
 }
 
 func TestRemoveFromCatalog(t *testing.T) {
-	home := useTempHome(t)
+	useTempHome(t)
 	addClaudeSkill(t, "my-skill", "本文")
 	_, err := runSkm("adopt", "my-skill")
 	require.NoError(t, err)
@@ -60,7 +90,9 @@ func TestRemoveFromCatalog(t *testing.T) {
 	_, err = runSkmWithInput("y\n", "remove", "my-skill")
 	require.NoError(t, err)
 
-	c, err := catalog.Load(filepath.Join(home, ".skm", "catalog.json"))
+	path, err := catalogPath()
+	require.NoError(t, err)
+	c, err := catalog.Load(path)
 	require.NoError(t, err)
 	require.Empty(t, c.Skills)
 }
