@@ -28,11 +28,6 @@ type ManagedSkill struct {
 	ContentHash string  `json:"contentHash,omitempty"`
 }
 
-// Updatable は、入手元から更新できるスキルかを返す。
-func (s ManagedSkill) Updatable() bool {
-	return s.Source != nil
-}
-
 // Source は外部のスキルの入手元。Ref は更新を追う先、Commit はいま入っている版。
 type Source struct {
 	Repo   string `json:"repo"`

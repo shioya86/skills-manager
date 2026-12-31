@@ -2,6 +2,7 @@
 package inventory
 
 import (
+	"fmt"
 	"maps"
 	"slices"
 
@@ -14,6 +15,23 @@ import (
 type FoundSkill struct {
 	Name    string
 	ByAgent map[string]skill.Skill
+}
+
+// Hash は、スキルの中身のハッシュを返す。エージェントによって中身が違えば、エラーを返す。
+func (f FoundSkill) Hash() (string, error) {
+	common := ""
+	for _, s := range f.ByAgent {
+		hash, err := skill.Hash(s.Path)
+		if err != nil {
+			return "", err
+		}
+		if common != "" && hash != common {
+			return "", fmt.Errorf("スキル %s の中身が、エージェントによって違います。場所は skm info %s で確かめられます", f.Name, f.Name)
+		}
+		common = hash
+	}
+
+	return common, nil
 }
 
 // Collect は、agents に置かれているスキルを集め、名前の順に返す。

@@ -89,8 +89,3 @@ func TestAdd(t *testing.T) {
 		"my-skill": {Source: source, ContentHash: "前"},
 	}, c.Skills)
 }
-
-func TestUpdatable(t *testing.T) {
-	require.True(t, ManagedSkill{Source: &Source{}}.Updatable())
-	require.False(t, ManagedSkill{}.Updatable())
-}
