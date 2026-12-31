@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"fmt"
 	"os"
 
 	"github.com/shioya86/skills-manager/internal/agent"
@@ -22,4 +23,14 @@ func load() ([]agent.Agent, []inventory.FoundSkill, error) {
 	}
 
 	return agents, entries, nil
+}
+
+func find(skills []inventory.FoundSkill, name string) (inventory.FoundSkill, error) {
+	for _, s := range skills {
+		if s.Name == name {
+			return s, nil
+		}
+	}
+
+	return inventory.FoundSkill{}, fmt.Errorf("スキル %q が見つかりません", name)
 }

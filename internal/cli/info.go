@@ -45,13 +45,12 @@ func newInfoCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			for _, entry := range entries {
-				if entry.Name == args[0] {
-					return printInfo(cmd.OutOrStdout(), agents, entry)
-				}
+			found, err := find(entries, args[0])
+			if err != nil {
+				return err
 			}
 
-			return fmt.Errorf("スキル %q が見つかりません", args[0])
+			return printInfo(cmd.OutOrStdout(), agents, found)
 		},
 	}
 }
