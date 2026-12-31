@@ -4,7 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 )
@@ -35,12 +34,12 @@ func Hash(dir string) (string, error) {
 			return fmt.Errorf("%s は普通のファイルではありません", path)
 		}
 
-		sum, err := hashFile(fsys, path)
+		data, err := fs.ReadFile(fsys, path)
 		if err != nil {
 			return err
 		}
 
-		_, err = fmt.Fprintf(total, "%s  %s\n", sum, path)
+		_, err = fmt.Fprintf(total, "%x  %s\n", sha256.Sum256(data), path)
 		return err
 	})
 	if err != nil {
@@ -48,19 +47,4 @@ func Hash(dir string) (string, error) {
 	}
 
 	return "sha256:" + hex.EncodeToString(total.Sum(nil)), nil
-}
-
-func hashFile(fsys fs.FS, path string) (string, error) {
-	f, err := fsys.Open(path)
-	if err != nil {
-		return "", err
-	}
-	defer f.Close()
-
-	h := sha256.New()
-	if _, err := io.Copy(h, f); err != nil {
-		return "", err
-	}
-
-	return hex.EncodeToString(h.Sum(nil)), nil
 }
