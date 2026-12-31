@@ -19,7 +19,7 @@ func Register(c *catalog.Catalog, found inventory.FoundSkill, source *catalog.So
 		return err
 	}
 
-	return c.Add(found.Name, catalog.ManagedSkill{Source: source, ContentHash: hash})
+	return c.Add(found.Name, source, hash)
 }
 
 // commonHash は、すべてのエージェントで中身が同じなら、そのハッシュを返す。

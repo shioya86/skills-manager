@@ -57,13 +57,13 @@ func New() *Catalog {
 	return &Catalog{Version: FormatVersion, Skills: map[string]ManagedSkill{}}
 }
 
-// Add は、スキルを台帳に足す。同じ名前がすでにあれば、変えずにエラーを返す。
-func (c *Catalog) Add(name string, s ManagedSkill) error {
+// Add は、スキルを台帳に足す。source は入手元で、不明なら nil。同じ名前がすでにあれば、エラーを返す。
+func (c *Catalog) Add(name string, source *Source, hash string) error {
 	if _, ok := c.Skills[name]; ok {
 		return fmt.Errorf("スキル %s は、すでに管理に入っています", name)
 	}
 
-	c.Skills[name] = s
+	c.Skills[name] = ManagedSkill{Source: source, ContentHash: hash}
 	return nil
 }
 

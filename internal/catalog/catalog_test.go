@@ -85,12 +85,14 @@ func TestSaveKeepsFileWhenInvalid(t *testing.T) {
 
 func TestAdd(t *testing.T) {
 	c := New()
-	first := ManagedSkill{ContentHash: "前"}
+	source := &Source{Repo: "owner/repo"}
 
-	require.NoError(t, c.Add("my-skill", first))
-	require.ErrorContains(t, c.Add("my-skill", ManagedSkill{ContentHash: "後"}), "すでに")
+	require.NoError(t, c.Add("my-skill", source, "前"))
+	require.ErrorContains(t, c.Add("my-skill", nil, "後"), "すでに")
 
-	require.Equal(t, map[string]ManagedSkill{"my-skill": first}, c.Skills)
+	require.Equal(t, map[string]ManagedSkill{
+		"my-skill": {Source: source, ContentHash: "前"},
+	}, c.Skills)
 }
 
 func TestUpdatable(t *testing.T) {
