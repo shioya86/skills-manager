@@ -15,25 +15,26 @@ func TestDisableAndEnable(t *testing.T) {
 
 	out, err := run("disable", "my-skill")
 	require.NoError(t, err)
-	require.Equal(t, "my-skill をオフにしました（claude-code）\n", out)
+	require.Equal(t, "my-skill をオフにしました（claude-code、codex）\n", out)
 	out, err = run("list")
 	require.NoError(t, err)
-	require.Regexp(t, `my-skill +- +off +yes`, out)
+	require.Regexp(t, `my-skill +- +off +off`, out)
 
 	out, err = run("enable", "my-skill")
 	require.NoError(t, err)
-	require.Equal(t, "my-skill をオンにしました（claude-code）\n", out)
+	require.Equal(t, "my-skill をオンにしました（claude-code、codex）\n", out)
 	out, err = run("list")
 	require.NoError(t, err)
 	require.Regexp(t, `my-skill +- +yes +yes`, out)
 }
 
-func TestDisableNotInClaudeCode(t *testing.T) {
+func TestDisableOnlyWhereInstalled(t *testing.T) {
 	home := newHome(t)
 	skilltest.AddSkill(t, filepath.Join(home, ".agents", "skills"), "my-skill", "本文")
 
-	_, err := run("disable", "my-skill")
+	out, err := run("disable", "my-skill")
 
-	require.ErrorContains(t, err, "Claude Code に入っていません")
+	require.NoError(t, err)
+	require.Equal(t, "my-skill をオフにしました（codex）\n", out)
 	require.NoFileExists(t, filepath.Join(home, ".claude", "settings.json"))
 }

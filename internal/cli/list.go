@@ -7,7 +7,6 @@ import (
 
 	"github.com/shioya86/skills-manager/internal/agent"
 	"github.com/shioya86/skills-manager/internal/catalog"
-	"github.com/shioya86/skills-manager/internal/claudecode"
 	"github.com/shioya86/skills-manager/internal/inventory"
 	"github.com/spf13/cobra"
 )
@@ -33,22 +32,21 @@ func newListCommand() *cobra.Command {
 				return err
 			}
 
-			settingsPath, err := claudeSettingsPath()
-			if err != nil {
-				return err
-			}
-			settings, err := claudecode.Load(settingsPath)
-			if err != nil {
-				return err
+			byAgent := map[string]settings{}
+			for _, a := range agents {
+				byAgent[a.ID], err = loadSettings(a)
+				if err != nil {
+					return err
+				}
 			}
 
-			return printList(cmd.OutOrStdout(), agents, entries, c, settings)
+			return printList(cmd.OutOrStdout(), agents, entries, c, byAgent)
 		},
 	}
 }
 
 // printList は、entries を表にして w に書く。列は agents の順に並べる。
-func printList(w io.Writer, agents []agent.Agent, entries []inventory.FoundSkill, c *catalog.Catalog, settings *claudecode.Settings) error {
+func printList(w io.Writer, agents []agent.Agent, entries []inventory.FoundSkill, c *catalog.Catalog, byAgent map[string]settings) error {
 	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
 
 	fmt.Fprint(tw, "NAME\tmanaged")
@@ -63,7 +61,7 @@ func printList(w io.Writer, agents []agent.Agent, entries []inventory.FoundSkill
 		for _, a := range agents {
 			_, ok := e.ByAgent[a.ID]
 			state := mark(ok)
-			if ok && a.ID == agent.IDClaudeCode && settings.Disabled(e.Name) {
+			if ok && byAgent[a.ID].Disabled(e.Name) {
 				state = "off"
 			}
 			fmt.Fprint(tw, "\t", state)

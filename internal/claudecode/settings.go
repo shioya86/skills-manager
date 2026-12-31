@@ -8,9 +8,13 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path/filepath"
 )
 
-const off = "off"
+const (
+	fileName = "settings.json"
+	off      = "off"
+)
 
 // Settings は、Claude Code の設定ファイル（settings.json）の中身。
 type Settings struct {
@@ -20,8 +24,9 @@ type Settings struct {
 	Others jsontext.Value `json:",embed"`
 }
 
-// Load は設定ファイルを読む。まだなければ、空の設定を返す。
-func Load(path string) (*Settings, error) {
+// Load は、configDir の設定ファイルを読む。まだなければ、空の設定を返す。
+func Load(configDir string) (*Settings, error) {
+	path := filepath.Join(configDir, fileName)
 	s := &Settings{}
 
 	data, err := os.ReadFile(path)
@@ -58,14 +63,15 @@ func (s *Settings) Enable(skill string) {
 	}
 }
 
-// Save は設定ファイルを書く。
-func (s *Settings) Save(path string) error {
+// Save は、configDir の設定ファイルを書く。
+func (s *Settings) Save(configDir string) error {
 	data, err := json.Marshal(s, json.Deterministic(true), jsontext.WithIndent("  "))
 	if err != nil {
 		return err
 	}
 
 	// 途中で失敗しても元の設定が残るよう、別の名前で書いてから入れ替える。
+	path := filepath.Join(configDir, fileName)
 	tmp := path + ".tmp"
 	if err := os.WriteFile(tmp, append(data, '\n'), 0o600); err != nil {
 		return fmt.Errorf("Claude Code の設定を書けません: %w", err)

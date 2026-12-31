@@ -35,15 +35,6 @@ func catalogPath() (string, error) {
 	return filepath.Join(home, ".skm", "catalog.json"), nil
 }
 
-func claudeSettingsPath() (string, error) {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return "", err
-	}
-
-	return filepath.Join(home, ".claude", "settings.json"), nil
-}
-
 func find(skills []inventory.FoundSkill, name string) (inventory.FoundSkill, error) {
 	for _, s := range skills {
 		if s.Name == name {

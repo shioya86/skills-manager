@@ -7,6 +7,7 @@ import (
 	"github.com/shioya86/skills-manager/internal/agent"
 	"github.com/shioya86/skills-manager/internal/catalog"
 	"github.com/shioya86/skills-manager/internal/claudecode"
+	"github.com/shioya86/skills-manager/internal/codex"
 	"github.com/shioya86/skills-manager/internal/inventory"
 	"github.com/shioya86/skills-manager/internal/skill"
 	"github.com/stretchr/testify/require"
@@ -39,9 +40,14 @@ func TestPrintList(t *testing.T) {
 	c := catalog.New()
 	require.NoError(t, c.Add("shared-skill", nil, "hash"))
 
+	settings := map[string]settings{
+		agent.IDClaudeCode: &claudecode.Settings{},
+		agent.IDCodex:      &codex.Settings{},
+	}
+
 	var buf bytes.Buffer
 
-	require.NoError(t, printList(&buf, agents, entries, c, &claudecode.Settings{}))
+	require.NoError(t, printList(&buf, agents, entries, c, settings))
 
 	want := "NAME          managed  claude-code  codex\n" +
 		"alone         -        yes          -\n" +

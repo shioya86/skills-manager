@@ -21,66 +21,66 @@ const original = `{
 }
 `
 
-func newFile(t *testing.T, content string) string {
+func newConfigDir(t *testing.T, content string) string {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "settings.json")
-	require.NoError(t, os.WriteFile(path, []byte(content), 0o644))
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "settings.json"), []byte(content), 0o644))
 
-	return path
+	return dir
 }
 
-func read(t *testing.T, path string) string {
+func read(t *testing.T, dir string) string {
 	t.Helper()
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(filepath.Join(dir, "settings.json"))
 	require.NoError(t, err)
 
 	return string(data)
 }
 
 func TestDisableAndEnable(t *testing.T) {
-	path := newFile(t, original)
+	dir := newConfigDir(t, original)
 
-	s, err := Load(path)
+	s, err := Load(dir)
 	require.NoError(t, err)
 	s.Disable("my-skill")
-	require.NoError(t, s.Save(path))
+	require.NoError(t, s.Save(dir))
 
-	s, err = Load(path)
+	s, err = Load(dir)
 	require.NoError(t, err)
 	require.True(t, s.Disabled("my-skill"))
 	require.False(t, s.Disabled("other"))
 
 	s.Enable("my-skill")
 	require.False(t, s.Disabled("my-skill"))
-	require.NoError(t, s.Save(path))
-	require.Equal(t, original, read(t, path), "ほかの設定が変わった")
+	require.NoError(t, s.Save(dir))
+	require.Equal(t, original, read(t, dir), "ほかの設定が変わった")
 }
 
 func TestEnableKeepsOtherOverrides(t *testing.T) {
-	path := newFile(t, `{"skillOverrides":{"a":"name-only","b":"off"}}`)
+	dir := newConfigDir(t, `{"skillOverrides":{"a":"name-only","b":"off"}}`)
 
-	s, err := Load(path)
+	s, err := Load(dir)
 	require.NoError(t, err)
 	s.Enable("a")
 	s.Enable("b")
-	require.NoError(t, s.Save(path))
+	require.NoError(t, s.Save(dir))
 
-	require.JSONEq(t, `{"skillOverrides":{"a":"name-only"}}`, read(t, path))
+	require.JSONEq(t, `{"skillOverrides":{"a":"name-only"}}`, read(t, dir))
 }
 
 func TestLoadMissingFile(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "settings.json")
+	dir := t.TempDir()
 
-	s, err := Load(path)
+	s, err := Load(dir)
 	require.NoError(t, err)
 	s.Disable("my-skill")
-	require.NoError(t, s.Save(path))
+	require.NoError(t, s.Save(dir))
 
-	require.JSONEq(t, `{"skillOverrides":{"my-skill":"off"}}`, read(t, path))
+	require.JSONEq(t, `{"skillOverrides":{"my-skill":"off"}}`, read(t, dir))
 }
 
 func TestLoadBrokenFile(t *testing.T) {
-	_, err := Load(newFile(t, `{"tui":`))
+	_, err := Load(newConfigDir(t, `{"tui":`))
 
 	require.ErrorContains(t, err, "読み取れません")
 }
