@@ -23,8 +23,11 @@ func Hash(dir string) (string, error) {
 		if err != nil {
 			return err
 		}
-		// .DS_Store は Finder で開くだけで作られ、中身が違うと誤って判定される。
-		if d.IsDir() || d.Name() == ".DS_Store" {
+		if d.IsDir() {
+			return nil
+		}
+		// Finder で開くだけで作られるファイルなので、スキルの中身として数えない。
+		if d.Name() == ".DS_Store" {
 			return nil
 		}
 		// リンクは、フォルダを移すと切れることがある。
