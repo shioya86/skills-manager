@@ -18,6 +18,8 @@ import (
 )
 
 func newUpdateCommand() *cobra.Command {
+	// --force と打たれると、RunE が呼ばれる前に true になる。
+	// https://pkg.go.dev/github.com/spf13/pflag#BoolVar
 	var force bool
 	cmd := &cobra.Command{
 		Use:   "update [スキル名]",
@@ -35,9 +37,9 @@ func newUpdateCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			names := args
-			if len(names) == 0 {
-				names, err = updatableNames(c)
+			skillNames := args
+			if len(skillNames) == 0 {
+				skillNames, err = updatableSkillNames(c)
 				if err != nil {
 					return err
 				}
@@ -50,10 +52,10 @@ func newUpdateCommand() *cobra.Command {
 			defer os.RemoveAll(tmp)
 
 			var checked []checkedSkill
-			for _, name := range names {
-				sk, err := checkUpdate(name, c, tmp)
+			for _, skillName := range skillNames {
+				sk, err := checkUpdate(skillName, c, tmp)
 				if err != nil {
-					return fmt.Errorf("%s の新しい版を調べられません: %w", name, err)
+					return fmt.Errorf("%s の新しい版を調べられません: %w", skillName, err)
 				}
 				checked = append(checked, sk)
 			}
@@ -80,7 +82,7 @@ func newUpdateCommand() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().BoolVar(&force, "force", false, "手元の変更を捨てて、GitHub にある版にする")
+	cmd.Flags().BoolVar(&force, "force", false, "手元の変更を捨てて、GitHub にある版にする（スキル名が要る）")
 	return cmd
 }
 
@@ -94,40 +96,40 @@ type checkedSkill struct {
 	edited     bool // 手元で直されている
 }
 
-// updatableNames は、入っているスキルのうち、入手元のわかるものの名前を返す。なければエラーを返す。
-func updatableNames(c *catalog.Catalog) ([]string, error) {
+// updatableSkillNames は、skm add で入れたスキルの名前を返す。新しい版があるかは調べない。1 つもなければ、エラーを返す。
+func updatableSkillNames(c *catalog.Catalog) ([]string, error) {
 	_, skills, err := load()
 	if err != nil {
 		return nil, err
 	}
 
-	var names []string
+	var skillNames []string
 	for _, s := range skills {
 		if c.Skills[s.Name].Source != nil {
-			names = append(names, s.Name)
+			skillNames = append(skillNames, s.Name)
 		}
 	}
-	if len(names) == 0 {
+	if len(skillNames) == 0 {
 		return nil, errors.New("skm add で入れたスキルがありません")
 	}
-	return names, nil
+	return skillNames, nil
 }
 
 // checkUpdate は、スキルの最新の版を tmp の下にダウンロードし、入っているものと比べる。
-func checkUpdate(name string, c *catalog.Catalog, tmp string) (checkedSkill, error) {
-	found, agents, err := findSkill(name)
+func checkUpdate(skillName string, c *catalog.Catalog, tmp string) (checkedSkill, error) {
+	found, agents, err := findSkill(skillName)
 	if err != nil {
 		return checkedSkill{}, err
 	}
-	record := c.Skills[name]
+	record := c.Skills[skillName]
 	if record.Source == nil {
 		return checkedSkill{}, errors.New("skm add で入れたスキルではないので、入手元がわかりません")
 	}
 
-	if err := remote.Download(record.Source.Repo, name, tmp); err != nil {
+	if err := remote.Download(record.Source.Repo, skillName, tmp); err != nil {
 		return checkedSkill{}, err
 	}
-	latestDir := filepath.Join(tmp, name)
+	latestDir := filepath.Join(tmp, skillName)
 	latestHash, err := skill.Hash(latestDir)
 	if err != nil {
 		return checkedSkill{}, err
