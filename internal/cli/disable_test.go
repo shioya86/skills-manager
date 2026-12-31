@@ -8,15 +8,73 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const enabledList = `NAME      managed  claude-code  codex
-my-skill  -        yes          yes
-`
+func TestDisableClaudeCode(t *testing.T) {
+	home := newHome(t)
+	skilltest.AddSkill(t, filepath.Join(home, ".claude", "skills"), "my-skill", "本文")
 
-const disabledList = `NAME      managed  claude-code  codex
-my-skill  -        off          off
-`
+	out, err := run("disable", "my-skill")
+	require.NoError(t, err)
+	require.Equal(t, "my-skill をオフにしました（claude-code）\n", out)
 
-func TestDisable(t *testing.T) {
+	list, err := run("list")
+	require.NoError(t, err)
+	require.Equal(t, `NAME      managed  claude-code  codex
+my-skill  -        off          -
+`, list)
+	require.NoFileExists(t, filepath.Join(home, ".codex", "config.toml"))
+}
+
+func TestEnableClaudeCode(t *testing.T) {
+	home := newHome(t)
+	skilltest.AddSkill(t, filepath.Join(home, ".claude", "skills"), "my-skill", "本文")
+	_, err := run("disable", "my-skill")
+	require.NoError(t, err)
+
+	out, err := run("enable", "my-skill")
+	require.NoError(t, err)
+	require.Equal(t, "my-skill をオンにしました（claude-code）\n", out)
+
+	list, err := run("list")
+	require.NoError(t, err)
+	require.Equal(t, `NAME      managed  claude-code  codex
+my-skill  -        yes          -
+`, list)
+}
+
+func TestDisableCodex(t *testing.T) {
+	home := newHome(t)
+	skilltest.AddSkill(t, filepath.Join(home, ".agents", "skills"), "my-skill", "本文")
+
+	out, err := run("disable", "my-skill")
+	require.NoError(t, err)
+	require.Equal(t, "my-skill をオフにしました（codex）\n", out)
+
+	list, err := run("list")
+	require.NoError(t, err)
+	require.Equal(t, `NAME      managed  claude-code  codex
+my-skill  -        -            off
+`, list)
+	require.NoFileExists(t, filepath.Join(home, ".claude", "settings.json"))
+}
+
+func TestEnableCodex(t *testing.T) {
+	home := newHome(t)
+	skilltest.AddSkill(t, filepath.Join(home, ".agents", "skills"), "my-skill", "本文")
+	_, err := run("disable", "my-skill")
+	require.NoError(t, err)
+
+	out, err := run("enable", "my-skill")
+	require.NoError(t, err)
+	require.Equal(t, "my-skill をオンにしました（codex）\n", out)
+
+	list, err := run("list")
+	require.NoError(t, err)
+	require.Equal(t, `NAME      managed  claude-code  codex
+my-skill  -        -            yes
+`, list)
+}
+
+func TestDisableBothAgents(t *testing.T) {
 	home := newHome(t)
 	skilltest.AddSkill(t, filepath.Join(home, ".claude", "skills"), "my-skill", "本文")
 	skilltest.AddSkill(t, filepath.Join(home, ".agents", "skills"), "my-skill", "本文")
@@ -27,32 +85,7 @@ func TestDisable(t *testing.T) {
 
 	list, err := run("list")
 	require.NoError(t, err)
-	require.Equal(t, disabledList, list)
-}
-
-func TestEnable(t *testing.T) {
-	home := newHome(t)
-	skilltest.AddSkill(t, filepath.Join(home, ".claude", "skills"), "my-skill", "本文")
-	skilltest.AddSkill(t, filepath.Join(home, ".agents", "skills"), "my-skill", "本文")
-	_, err := run("disable", "my-skill")
-	require.NoError(t, err)
-
-	out, err := run("enable", "my-skill")
-	require.NoError(t, err)
-	require.Equal(t, "my-skill をオンにしました（claude-code、codex）\n", out)
-
-	list, err := run("list")
-	require.NoError(t, err)
-	require.Equal(t, enabledList, list)
-}
-
-func TestDisableOnlyWhereInstalled(t *testing.T) {
-	home := newHome(t)
-	skilltest.AddSkill(t, filepath.Join(home, ".agents", "skills"), "my-skill", "本文")
-
-	out, err := run("disable", "my-skill")
-
-	require.NoError(t, err)
-	require.Equal(t, "my-skill をオフにしました（codex）\n", out)
-	require.NoFileExists(t, filepath.Join(home, ".claude", "settings.json"))
+	require.Equal(t, `NAME      managed  claude-code  codex
+my-skill  -        off          off
+`, list)
 }
