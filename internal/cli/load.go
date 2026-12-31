@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/shioya86/skills-manager/internal/agent"
+	"github.com/shioya86/skills-manager/internal/claudecode"
 	"github.com/shioya86/skills-manager/internal/inventory"
 )
 
@@ -33,6 +34,15 @@ func catalogPath() (string, error) {
 	}
 
 	return filepath.Join(home, ".skm", "catalog.json"), nil
+}
+
+func loadClaudeSettings() (*claudecode.Settings, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return nil, err
+	}
+
+	return claudecode.Load(filepath.Join(home, ".claude", "settings.json"))
 }
 
 func find(skills []inventory.FoundSkill, name string) (inventory.FoundSkill, error) {

@@ -6,6 +6,7 @@ import (
 
 	"github.com/shioya86/skills-manager/internal/agent"
 	"github.com/shioya86/skills-manager/internal/catalog"
+	"github.com/shioya86/skills-manager/internal/claudecode"
 	"github.com/shioya86/skills-manager/internal/inventory"
 	"github.com/shioya86/skills-manager/internal/skill"
 	"github.com/stretchr/testify/require"
@@ -40,7 +41,7 @@ func TestPrintList(t *testing.T) {
 
 	var buf bytes.Buffer
 
-	require.NoError(t, printList(&buf, agents, entries, c))
+	require.NoError(t, printList(&buf, agents, entries, c, &claudecode.Settings{}))
 
 	want := "NAME          managed  claude-code  codex\n" +
 		"alone         -        yes          -\n" +
