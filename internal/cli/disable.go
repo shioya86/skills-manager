@@ -9,14 +9,14 @@ import (
 )
 
 func newDisableCommand() *cobra.Command {
-	return newSwitchCommand("disable", "オフ", true)
+	return newSwitchCommand("disable", "オフ", disable)
 }
 
 func newEnableCommand() *cobra.Command {
-	return newSwitchCommand("enable", "オン", false)
+	return newSwitchCommand("enable", "オン", enable)
 }
 
-func newSwitchCommand(use, state string, disable bool) *cobra.Command {
+func newSwitchCommand(use, state string, change func(agent.Agent, skill.Skill) error) *cobra.Command {
 	return &cobra.Command{
 		Use:   use + " <スキル名>",
 		Short: "スキルを" + state + "にする",
@@ -33,7 +33,7 @@ func newSwitchCommand(use, state string, disable bool) *cobra.Command {
 
 			agents = agentsWith(agents, found)
 			for _, a := range agents {
-				if err := setDisabled(a, found.ByAgent[a.ID], disable); err != nil {
+				if err := change(a, found.ByAgent[a.ID]); err != nil {
 					return err
 				}
 			}
@@ -44,20 +44,30 @@ func newSwitchCommand(use, state string, disable bool) *cobra.Command {
 	}
 }
 
-// setDisabled は、エージェントの設定で、スキルをオフかオンにする。もうその状態なら、何も書かない。
-func setDisabled(a agent.Agent, sk skill.Skill, disable bool) error {
+// disable は、エージェントの設定で、スキルをオフにする。
+func disable(a agent.Agent, sk skill.Skill) error {
 	s, err := loadSettings(a)
 	if err != nil {
 		return err
 	}
-	if s.IsDisabled(sk) == disable {
+	if s.IsDisabled(sk) {
 		return nil
 	}
 
-	if disable {
-		s.Disable(sk)
-	} else {
-		s.Enable(sk)
+	s.Disable(sk)
+	return s.Save(a.ConfigDir)
+}
+
+// enable は、エージェントの設定で、スキルをオンに戻す。
+func enable(a agent.Agent, sk skill.Skill) error {
+	s, err := loadSettings(a)
+	if err != nil {
+		return err
 	}
+	if !s.IsDisabled(sk) {
+		return nil
+	}
+
+	s.Enable(sk)
 	return s.Save(a.ConfigDir)
 }

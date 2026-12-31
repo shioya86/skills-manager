@@ -68,7 +68,7 @@ func confirmRemove(cmd *cobra.Command, agents []agent.Agent, found inventory.Fou
 func remove(agents []agent.Agent, found inventory.FoundSkill) error {
 	// オフの設定が残ると、同じ名前のスキルをまた入れたときに、最初からオフになる。
 	for _, a := range agents {
-		if err := setDisabled(a, found.ByAgent[a.ID], false); err != nil {
+		if err := enable(a, found.ByAgent[a.ID]); err != nil {
 			return err
 		}
 	}
