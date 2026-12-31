@@ -18,62 +18,66 @@ import (
 )
 
 func newUpdateCommand() *cobra.Command {
-	// --force と打たれると、RunE が呼ばれる前に true になる。
-	// https://pkg.go.dev/github.com/spf13/pflag#BoolVar
-	var force bool
 	cmd := &cobra.Command{
 		Use:   "update <スキル名>",
 		Short: "GitHub から入れたスキルを新しい版にする",
 		Args:  cobra.ExactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			c, path, err := readCatalog()
-			if err != nil {
-				return err
-			}
-
-			tmp, err := os.MkdirTemp("", "skm-")
-			if err != nil {
-				return err
-			}
-			defer os.RemoveAll(tmp)
-
-			sk, err := checkUpdate(args[0], c, tmp)
-			if err != nil {
-				return err
-			}
-
-			out := cmd.OutOrStdout()
-			name := sk.found.Name
-			switch {
-			case sk.edited && force:
-				fmt.Fprintf(out, "%s: 手元の変更を捨てて、GitHub にある版にします\n", name)
-			case sk.edited && sk.hasNew:
-				_, err = fmt.Fprintf(out, "%s: 新しい版がありますが、手元で直しているので、そのままにします\n", name)
-				return err
-			case sk.hasNew:
-				fmt.Fprintf(out, "%s: 新しい版があります\n", name)
-			default:
-				_, err = fmt.Fprintf(out, "%s: 最新です\n", name)
-				return err
-			}
-
-			ok, err := confirmUpdate(cmd)
-			if err != nil {
-				return err
-			}
-			if !ok {
-				_, err = fmt.Fprintln(out, "何も更新しませんでした")
-				return err
-			}
-
-			if err := update(sk, c, path); err != nil {
-				return err
-			}
-			_, err = fmt.Fprintf(out, "%s を更新しました（%s）\n", name, joinIDs(sk.agents))
-			return err
-		},
 	}
+
+	// --force と打たれると、force が true になる。
+	// https://pkg.go.dev/github.com/spf13/pflag#BoolVar
+	var force bool
 	cmd.Flags().BoolVar(&force, "force", false, "手元の変更を捨てて、GitHub にある版にする")
+
+	cmd.RunE = func(cmd *cobra.Command, args []string) error {
+		c, path, err := readCatalog()
+		if err != nil {
+			return err
+		}
+
+		// 入っているスキルと比べるため、最新の版は一時フォルダにダウンロードする。
+		// https://pkg.go.dev/os#MkdirTemp
+		tmp, err := os.MkdirTemp("", "skm-")
+		if err != nil {
+			return err
+		}
+		defer os.RemoveAll(tmp)
+
+		sk, err := checkUpdate(args[0], c, tmp)
+		if err != nil {
+			return err
+		}
+
+		out := cmd.OutOrStdout()
+		name := sk.found.Name
+		switch {
+		case sk.edited && force:
+			fmt.Fprintf(out, "%s: 手元の変更を捨てて、GitHub にある版にします\n", name)
+		case sk.edited && sk.hasNew:
+			_, err = fmt.Fprintf(out, "%s: 新しい版がありますが、手元で直しているので、そのままにします\n", name)
+			return err
+		case sk.hasNew:
+			fmt.Fprintf(out, "%s: 新しい版があります\n", name)
+		default:
+			_, err = fmt.Fprintf(out, "%s: 最新です\n", name)
+			return err
+		}
+
+		ok, err := confirmUpdate(cmd)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			_, err = fmt.Fprintln(out, "何も更新しませんでした")
+			return err
+		}
+
+		if err := update(sk, c, path); err != nil {
+			return err
+		}
+		_, err = fmt.Fprintf(out, "%s を更新しました（%s）\n", name, joinIDs(sk.agents))
+		return err
+	}
 	return cmd
 }
 
