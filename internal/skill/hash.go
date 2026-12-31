@@ -15,7 +15,7 @@ func Hash(dir string) (string, error) {
 	// dir を一番上とみなす。dir がリンクなら、リンク先の中を見る。
 	// https://pkg.go.dev/os#DirFS
 	fsys := os.DirFS(dir)
-	list := ""
+	total := sha256.New()
 
 	// ファイルやフォルダを見つけるたびに、渡した関数を呼ぶ。
 	// filepath.WalkDir は、dir がリンクだと中に入らないため使わない。
@@ -38,15 +38,14 @@ func Hash(dir string) (string, error) {
 			return err
 		}
 
-		list += sum + "  " + path + "\n"
-		return nil
+		_, err = fmt.Fprintf(total, "%s  %s\n", sum, path)
+		return err
 	})
 	if err != nil {
 		return "", fmt.Errorf("%s のハッシュを計算できません: %w", dir, err)
 	}
 
-	total := sha256.Sum256([]byte(list))
-	return "sha256:" + hex.EncodeToString(total[:]), nil
+	return "sha256:" + hex.EncodeToString(total.Sum(nil)), nil
 }
 
 func hashFile(fsys fs.FS, path string) (string, error) {
