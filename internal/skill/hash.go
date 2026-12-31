@@ -12,14 +12,14 @@ import (
 // Hash は、dir の中身全体を表すハッシュを返す。
 // 実行権限と .DS_Store の違いは無視する。dir の中にリンクがあれば、エラーを返す。
 func Hash(dir string) (string, error) {
-	// os.DirFS は、dir を一番上とみなす入れ物を返す。中のファイルは "SKILL.md" のような相対パスで指す。
-	// dir 自体がリンクのときは、リンク先のフォルダを一番上とみなす。
+	// dir を一番上とみなす。dir がリンクなら、リンク先の中を見る。
+	// https://pkg.go.dev/os#DirFS
 	fsys := os.DirFS(dir)
 	total := sha256.New()
 
-	// fs.WalkDir は、"."（一番上）から順にたどり、ファイルやフォルダを見つけるたびに、渡した関数を呼ぶ。
-	// 渡した関数がエラーを返すと、そこで止まり、WalkDir がそのエラーを返す。
-	// 名前の似た filepath.WalkDir は、渡したフォルダ自体がリンクだと中に入らないため、使わない。
+	// ファイルやフォルダを見つけるたびに、渡した関数を呼ぶ。
+	// filepath.WalkDir は、dir がリンクだと中に入らないため使わない。
+	// https://pkg.go.dev/io/fs#WalkDir
 	err := fs.WalkDir(fsys, ".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
