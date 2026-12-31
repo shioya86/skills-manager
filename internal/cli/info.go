@@ -41,11 +41,7 @@ func newInfoCommand() *cobra.Command {
 		Short: "スキルの詳細を表示する",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			agents, entries, err := load()
-			if err != nil {
-				return err
-			}
-			found, err := find(entries, args[0])
+			found, agents, err := findSkill(args[0])
 			if err != nil {
 				return err
 			}

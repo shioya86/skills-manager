@@ -14,15 +14,10 @@ func newDisableCommand() *cobra.Command {
 		Short: "スキルをオフにする",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			agents, skills, err := load()
+			found, agents, err := findSkill(args[0])
 			if err != nil {
 				return err
 			}
-			found, err := find(skills, args[0])
-			if err != nil {
-				return err
-			}
-			agents = agentsWith(agents, found)
 
 			if err := disable(agents, found); err != nil {
 				return err

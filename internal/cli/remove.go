@@ -20,15 +20,10 @@ func newRemoveCommand() *cobra.Command {
 		Short: "スキルを消す",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			agents, skills, err := load()
+			found, agents, err := findSkill(args[0])
 			if err != nil {
 				return err
 			}
-			found, err := find(skills, args[0])
-			if err != nil {
-				return err
-			}
-			agents = agentsWith(agents, found)
 
 			ok, err := confirmRemove(cmd, agents, found)
 			if err != nil {
