@@ -30,9 +30,17 @@ func newUpdateCommand() *cobra.Command {
 	cmd.Flags().BoolVar(&force, "force", false, "手元の変更を捨てて、GitHub にある版にする")
 
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
+		found, agents, err := findSkill(args[0])
+		if err != nil {
+			return err
+		}
 		c, path, err := readCatalog()
 		if err != nil {
 			return err
+		}
+		record := c.Skills[found.Name]
+		if record.Source == nil {
+			return fmt.Errorf("スキル %s は、skm add で入れたものではないので、入手元がわかりません", found.Name)
 		}
 
 		// 入っているスキルと比べるため、最新の版は一時フォルダにダウンロードする。
@@ -43,23 +51,27 @@ func newUpdateCommand() *cobra.Command {
 		}
 		defer os.RemoveAll(tmp)
 
-		sk, err := checkUpdate(args[0], c, tmp)
+		latest, err := downloadLatest(record.Source.Repo, found.Name, tmp)
+		if err != nil {
+			return err
+		}
+		hasNew := latest.hash != record.ContentHash
+		edited, err := isEdited(found, record.ContentHash, latest.hash)
 		if err != nil {
 			return err
 		}
 
 		out := cmd.OutOrStdout()
-		name := sk.found.Name
 		switch {
-		case sk.edited && force:
-			fmt.Fprintf(out, "%s: 手元の変更を捨てて、GitHub にある版にします\n", name)
-		case sk.edited && sk.hasNew:
-			_, err = fmt.Fprintf(out, "%s: 新しい版がありますが、手元で直しているので、そのままにします\n", name)
+		case edited && force:
+			fmt.Fprintf(out, "%s: 手元の変更を捨てて、GitHub にある版にします\n", found.Name)
+		case edited && hasNew:
+			_, err = fmt.Fprintf(out, "%s: 新しい版がありますが、手元で直しているので、そのままにします\n", found.Name)
 			return err
-		case sk.hasNew:
-			fmt.Fprintf(out, "%s: 新しい版があります\n", name)
+		case hasNew:
+			fmt.Fprintf(out, "%s: 新しい版があります\n", found.Name)
 		default:
-			_, err = fmt.Fprintf(out, "%s: 最新です\n", name)
+			_, err = fmt.Fprintf(out, "%s: 最新です\n", found.Name)
 			return err
 		}
 
@@ -72,57 +84,33 @@ func newUpdateCommand() *cobra.Command {
 			return err
 		}
 
-		if err := update(sk, c, path); err != nil {
+		if err := update(found, agents, latest, c, path); err != nil {
 			return err
 		}
-		_, err = fmt.Fprintf(out, "%s を更新しました（%s）\n", name, joinIDs(sk.agents))
+		_, err = fmt.Fprintf(out, "%s を更新しました（%s）\n", found.Name, joinIDs(agents))
 		return err
 	}
 	return cmd
 }
 
-// checkedSkill は、入っているスキルと、最新の版を比べた結果。
-type checkedSkill struct {
-	found      inventory.FoundSkill
-	agents     []agent.Agent
-	latestDir  string // 最新の版をダウンロードした場所
-	latestHash string
-	hasNew     bool
-	edited     bool // 手元で直されている
+// latestVersion は、ダウンロードした最新の版。
+type latestVersion struct {
+	dir  string
+	hash string
 }
 
-// checkUpdate は、スキルの最新の版を tmp の下にダウンロードし、入っているものと比べる。
-func checkUpdate(skillName string, c *catalog.Catalog, tmp string) (checkedSkill, error) {
-	found, agents, err := findSkill(skillName)
-	if err != nil {
-		return checkedSkill{}, err
-	}
-	record := c.Skills[skillName]
-	if record.Source == nil {
-		return checkedSkill{}, errors.New("skm add で入れたスキルではないので、入手元がわかりません")
+// downloadLatest は、repo にあるスキルの最新の版を、tmp の下にダウンロードする。
+func downloadLatest(repo, skillName, tmp string) (latestVersion, error) {
+	if err := remote.Download(repo, skillName, tmp); err != nil {
+		return latestVersion{}, err
 	}
 
-	if err := remote.Download(record.Source.Repo, skillName, tmp); err != nil {
-		return checkedSkill{}, err
-	}
-	latestDir := filepath.Join(tmp, skillName)
-	latestHash, err := skill.Hash(latestDir)
+	dir := filepath.Join(tmp, skillName)
+	hash, err := skill.Hash(dir)
 	if err != nil {
-		return checkedSkill{}, err
+		return latestVersion{}, err
 	}
-	edited, err := isEdited(found, record.ContentHash, latestHash)
-	if err != nil {
-		return checkedSkill{}, err
-	}
-
-	return checkedSkill{
-		found:      found,
-		agents:     agents,
-		latestDir:  latestDir,
-		latestHash: latestHash,
-		hasNew:     latestHash != record.ContentHash,
-		edited:     edited,
-	}, nil
+	return latestVersion{dir: dir, hash: hash}, nil
 }
 
 // isEdited は、スキルが手元で直されているかを返す。1 つのエージェントだけで直されていても、true を返す。
@@ -152,21 +140,20 @@ func confirmUpdate(cmd *cobra.Command) (bool, error) {
 }
 
 // update は、スキルを最新の版に置き換え、台帳のハッシュを書き直す。前の中身は消える。
-func update(sk checkedSkill, c *catalog.Catalog, catalogPath string) error {
-	for _, a := range sk.agents {
-		dir := sk.found.ByAgent[a.ID].Path
+func update(found inventory.FoundSkill, agents []agent.Agent, latest latestVersion, c *catalog.Catalog, catalogPath string) error {
+	for _, a := range agents {
+		dir := found.ByAgent[a.ID].Path
 		if err := os.RemoveAll(dir); err != nil {
 			return fmt.Errorf("%s を置き換えられません: %w", dir, err)
 		}
 		// CopyFS は、フォルダの中身をまるごと写す。
 		// https://pkg.go.dev/os#CopyFS
-		if err := os.CopyFS(dir, os.DirFS(sk.latestDir)); err != nil {
+		if err := os.CopyFS(dir, os.DirFS(latest.dir)); err != nil {
 			return fmt.Errorf("%s を置き換えられません: %w", dir, err)
 		}
 	}
 
 	// 先に書くと、置き換えに失敗したものが、次から最新と見なされる。
-	name := sk.found.Name
-	c.Skills[name] = catalog.ManagedSkill{Source: c.Skills[name].Source, ContentHash: sk.latestHash}
+	c.Skills[found.Name] = catalog.ManagedSkill{Source: c.Skills[found.Name].Source, ContentHash: latest.hash}
 	return c.Save(catalogPath)
 }
