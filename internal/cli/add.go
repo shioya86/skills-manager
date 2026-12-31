@@ -36,7 +36,7 @@ func newAddCommand() *cobra.Command {
 			if err := add(repo, name, agents); err != nil {
 				return err
 			}
-			_, err = fmt.Fprintf(cmd.OutOrStdout(), "%s を入れました（%s）\n使う前に、中身を確かめてください。場所は skm info %s で確かめられます\n", name, joinIDs(agents), name)
+			_, err = fmt.Fprintf(cmd.OutOrStdout(), "%s を入れました（%s）\n", name, joinIDs(agents))
 			return err
 		},
 	}

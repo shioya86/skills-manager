@@ -100,7 +100,5 @@ func TestAddMessage(t *testing.T) {
 	out, err := runSkm("add", "owner/repo", "my-skill")
 
 	require.NoError(t, err)
-	require.Equal(t, `my-skill を入れました（claude-code、codex）
-使う前に、中身を確かめてください。場所は skm info my-skill で確かめられます
-`, out)
+	require.Equal(t, "my-skill を入れました（claude-code、codex）\n", out)
 }
