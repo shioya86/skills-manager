@@ -11,9 +11,10 @@ import (
 )
 
 // FoundSkill は、フォルダを探して見つかったスキル。同じ名前のスキルを、エージェントをまたいで 1 つにまとめたもの。
-// ByAgent のキーはエージェントの ID で、そのエージェントに置かれているものだけが入る。
+// Agents は、このスキルが置かれているエージェント。ByAgent のキーは、その ID。
 type FoundSkill struct {
 	Name    string
+	Agents  []agent.Agent
 	ByAgent map[string]skill.Skill
 }
 
@@ -37,7 +38,7 @@ func (f FoundSkill) Hash() (string, error) {
 // Collect は、agents に置かれているスキルを集め、名前の順に返す。
 // 同じスキルかどうかは、フォルダの名前だけで決める。中身の違いは見ない。
 func Collect(agents []agent.Agent) ([]FoundSkill, error) {
-	found := map[string]map[string]skill.Skill{}
+	found := map[string]FoundSkill{}
 
 	for _, a := range agents {
 		skills, err := skill.Scan(a.SkillsDir)
@@ -46,17 +47,20 @@ func Collect(agents []agent.Agent) ([]FoundSkill, error) {
 		}
 
 		for _, s := range skills {
-			if found[s.Name] == nil {
-				found[s.Name] = map[string]skill.Skill{}
+			f, ok := found[s.Name]
+			if !ok {
+				f = FoundSkill{Name: s.Name, ByAgent: map[string]skill.Skill{}}
 			}
 
-			found[s.Name][a.ID] = s
+			f.Agents = append(f.Agents, a)
+			f.ByAgent[a.ID] = s
+			found[s.Name] = f
 		}
 	}
 
 	entries := []FoundSkill{}
 	for _, name := range slices.Sorted(maps.Keys(found)) {
-		entries = append(entries, FoundSkill{Name: name, ByAgent: found[name]})
+		entries = append(entries, found[name])
 	}
 
 	return entries, nil
