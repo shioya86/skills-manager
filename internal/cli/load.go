@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/shioya86/skills-manager/internal/agent"
+	"github.com/shioya86/skills-manager/internal/catalog"
 	"github.com/shioya86/skills-manager/internal/inventory"
 )
 
@@ -32,6 +33,24 @@ func catalogPath() (string, error) {
 	}
 
 	return filepath.Join(home, ".skm", "catalog.json"), nil
+}
+
+// readCatalog は、台帳を読む。
+func readCatalog() (*catalog.Catalog, error) {
+	path, err := catalogPath()
+	if err != nil {
+		return nil, err
+	}
+	return catalog.Load(path)
+}
+
+// saveCatalog は、台帳を保存する。
+func saveCatalog(c *catalog.Catalog) error {
+	path, err := catalogPath()
+	if err != nil {
+		return err
+	}
+	return c.Save(path)
 }
 
 // findSkill は、名前の合うスキルと、それが入っているエージェントを返す。なければエラーを返す。
