@@ -24,32 +24,33 @@ func TestCollect(t *testing.T) {
 	require.Len(t, got, 2)
 
 	require.Equal(t, "alone", got[0].Name)
-	require.Equal(t, []agent.Agent{claude}, got[0].Agents)
-	require.Contains(t, got[0].ByAgent, agent.IDClaudeCode)
-	require.NotContains(t, got[0].ByAgent, agent.IDCodex)
+	require.Len(t, got[0].Installed, 1)
+	require.Equal(t, claude, got[0].Installed[0].Agent)
 
 	require.Equal(t, "shared", got[1].Name)
-	require.Equal(t, []agent.Agent{claude, codex}, got[1].Agents)
-	require.Contains(t, got[1].ByAgent, agent.IDClaudeCode)
-	require.Contains(t, got[1].ByAgent, agent.IDCodex)
+	require.Len(t, got[1].Installed, 2)
+	require.Equal(t, claude, got[1].Installed[0].Agent)
+	require.Equal(t, codex, got[1].Installed[1].Agent)
+	require.Equal(t, filepath.Join(codex.SkillsDir, "shared"), got[1].Installed[1].Path)
 }
 
-// newFound は、contents のキーのエージェントごとに、その中身のスキルを作る。
-func newFound(t *testing.T, contents map[string]string) FoundSkill {
+// newFound は、contents の数だけ、同じ名前のスキルを作る。
+func newFound(t *testing.T, contents ...string) FoundSkill {
 	t.Helper()
-	found := FoundSkill{Name: "my-skill", ByAgent: map[string]skill.Skill{}}
-	for id, content := range contents {
+	found := FoundSkill{Name: "my-skill"}
+	for _, content := range contents {
 		dir := t.TempDir()
 		skilltest.AddSkill(t, dir, found.Name, content)
-		found.ByAgent[id] = skill.Skill{Path: filepath.Join(dir, found.Name)}
+		sk := skill.Skill{Path: filepath.Join(dir, found.Name)}
+		found.Installed = append(found.Installed, InstalledSkill{Skill: sk})
 	}
 
 	return found
 }
 
 func TestHash(t *testing.T) {
-	found := newFound(t, map[string]string{agent.IDClaudeCode: "同じ", agent.IDCodex: "同じ"})
-	want, err := skill.Hash(found.ByAgent[agent.IDClaudeCode].Path)
+	found := newFound(t, "同じ", "同じ")
+	want, err := skill.Hash(found.Installed[0].Path)
 	require.NoError(t, err)
 
 	got, err := found.Hash()
@@ -59,7 +60,7 @@ func TestHash(t *testing.T) {
 }
 
 func TestHashDifferentContent(t *testing.T) {
-	found := newFound(t, map[string]string{agent.IDClaudeCode: "こちら", agent.IDCodex: "あちら"})
+	found := newFound(t, "こちら", "あちら")
 
 	_, err := found.Hash()
 

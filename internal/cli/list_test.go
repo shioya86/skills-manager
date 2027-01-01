@@ -14,32 +14,24 @@ import (
 )
 
 func TestPrintList(t *testing.T) {
-	agents := []agent.Agent{
-		{
-			ID: agent.IDClaudeCode,
-		},
-		{
-			ID: agent.IDCodex,
-		},
-	}
+	claude := agent.Agent{ID: agent.IDClaudeCode}
+	codexCLI := agent.Agent{ID: agent.IDCodex}
+	turnedOff := skill.Skill{Name: "turned-off"}
 
 	entries := []inventory.FoundSkill{
 		{
-			Name:    "alone",
-			ByAgent: map[string]skill.Skill{agent.IDClaudeCode: {}},
+			Name:      "alone",
+			Installed: []inventory.InstalledSkill{{Agent: claude}},
 		},
 		{
-			Name: "shared-skill",
-			ByAgent: map[string]skill.Skill{
-				agent.IDClaudeCode: {},
-				agent.IDCodex:      {},
-			},
+			Name:      "shared-skill",
+			Installed: []inventory.InstalledSkill{{Agent: claude}, {Agent: codexCLI}},
 		},
 		{
 			Name: "turned-off",
-			ByAgent: map[string]skill.Skill{
-				agent.IDClaudeCode: {Name: "turned-off"},
-				agent.IDCodex:      {Name: "turned-off"},
+			Installed: []inventory.InstalledSkill{
+				{Agent: claude, Skill: turnedOff},
+				{Agent: codexCLI, Skill: turnedOff},
 			},
 		},
 	}
@@ -48,7 +40,7 @@ func TestPrintList(t *testing.T) {
 	require.NoError(t, c.Add("shared-skill", nil, "hash"))
 
 	claudeSettings := &claudecode.Settings{}
-	claudeSettings.Disable(skill.Skill{Name: "turned-off"})
+	claudeSettings.Disable(turnedOff)
 	settingsByAgent := map[string]settings{
 		agent.IDClaudeCode: claudeSettings,
 		agent.IDCodex:      &codex.Settings{},
@@ -56,7 +48,7 @@ func TestPrintList(t *testing.T) {
 
 	var buf bytes.Buffer
 
-	require.NoError(t, printList(&buf, agents, entries, c, settingsByAgent))
+	require.NoError(t, printList(&buf, []agent.Agent{claude, codexCLI}, entries, c, settingsByAgent))
 
 	want := "NAME          managed  claude-code  codex\n" +
 		"alone         -        yes          -\n" +

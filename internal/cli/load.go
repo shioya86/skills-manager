@@ -68,6 +68,15 @@ func findSkill(name string) (inventory.FoundSkill, error) {
 	return inventory.FoundSkill{}, fmt.Errorf("スキル %q が見つかりません", name)
 }
 
+// installedAgents は、スキルが置かれているエージェントを返す。
+func installedAgents(found inventory.FoundSkill) []agent.Agent {
+	var agents []agent.Agent
+	for _, sk := range found.Installed {
+		agents = append(agents, sk.Agent)
+	}
+	return agents
+}
+
 func joinIDs(agents []agent.Agent) string {
 	var ids []string
 	for _, a := range agents {

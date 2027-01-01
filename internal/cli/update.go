@@ -86,7 +86,7 @@ func newUpdateCommand() *cobra.Command {
 		if err := update(found, latest, c); err != nil {
 			return err
 		}
-		_, err = fmt.Fprintf(out, "%s を更新しました（%s）\n", found.Name, joinIDs(found.Agents))
+		_, err = fmt.Fprintf(out, "%s を更新しました（%s）\n", found.Name, joinIDs(installedAgents(found)))
 		return err
 	}
 	return cmd
@@ -114,7 +114,7 @@ func downloadLatest(repo, skillName, tmp string) (latestVersion, error) {
 
 // isEdited は、スキルが手元で直されているかを返す。1 つのエージェントだけで直されていても、true を返す。
 func isEdited(found inventory.FoundSkill, recordedHash, latestHash string) (bool, error) {
-	for _, sk := range found.ByAgent {
+	for _, sk := range found.Installed {
 		hash, err := skill.Hash(sk.Path)
 		if err != nil {
 			return false, err
@@ -140,15 +140,14 @@ func confirmUpdate(cmd *cobra.Command) (bool, error) {
 
 // update は、スキルを最新の版に置き換え、台帳のハッシュを書き直す。前の中身は消える。
 func update(found inventory.FoundSkill, latest latestVersion, c *catalog.Catalog) error {
-	for _, a := range found.Agents {
-		dir := found.ByAgent[a.ID].Path
-		if err := os.RemoveAll(dir); err != nil {
-			return fmt.Errorf("%s を置き換えられません: %w", dir, err)
+	for _, sk := range found.Installed {
+		if err := os.RemoveAll(sk.Path); err != nil {
+			return fmt.Errorf("%s を置き換えられません: %w", sk.Path, err)
 		}
 		// CopyFS は、フォルダの中身をまるごと写す。
 		// https://pkg.go.dev/os#CopyFS
-		if err := os.CopyFS(dir, os.DirFS(latest.dir)); err != nil {
-			return fmt.Errorf("%s を置き換えられません: %w", dir, err)
+		if err := os.CopyFS(sk.Path, os.DirFS(latest.dir)); err != nil {
+			return fmt.Errorf("%s を置き換えられません: %w", sk.Path, err)
 		}
 	}
 

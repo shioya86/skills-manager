@@ -8,6 +8,7 @@ import (
 	"github.com/shioya86/skills-manager/internal/agent"
 	"github.com/shioya86/skills-manager/internal/catalog"
 	"github.com/shioya86/skills-manager/internal/inventory"
+	"github.com/shioya86/skills-manager/internal/skill"
 	"github.com/spf13/cobra"
 )
 
@@ -56,7 +57,7 @@ func printList(w io.Writer, agents []agent.Agent, entries []inventory.FoundSkill
 		_, managed := c.Skills[e.Name]
 		fmt.Fprint(tw, e.Name, "\t", mark(managed))
 		for _, a := range agents {
-			sk, ok := e.ByAgent[a.ID]
+			sk, ok := installedIn(e, a)
 			state := mark(ok)
 			if ok && settingsByAgent[a.ID].IsDisabled(sk) {
 				state = "off"
@@ -67,6 +68,16 @@ func printList(w io.Writer, agents []agent.Agent, entries []inventory.FoundSkill
 	}
 
 	return tw.Flush()
+}
+
+// installedIn は、a に置かれているスキルを返す。a に置かれていなければ、2 つ目に false を返す。
+func installedIn(found inventory.FoundSkill, a agent.Agent) (skill.Skill, bool) {
+	for _, sk := range found.Installed {
+		if sk.Agent.ID == a.ID {
+			return sk.Skill, true
+		}
+	}
+	return skill.Skill{}, false
 }
 
 func mark(ok bool) string {
