@@ -36,7 +36,7 @@ func newRemoveCommand() *cobra.Command {
 			if err := remove(found); err != nil {
 				return err
 			}
-			_, err = fmt.Fprintf(cmd.OutOrStdout(), "%s を消しました（%s）\n", found.Name, joinIDs(installedAgents(found)))
+			_, err = fmt.Fprintf(cmd.OutOrStdout(), "%s を消しました（%s）\n", found.Name, joinIDs(found.Agents))
 			return err
 		},
 	}
@@ -46,8 +46,8 @@ func newRemoveCommand() *cobra.Command {
 func confirmRemove(cmd *cobra.Command, found inventory.FoundSkill) (bool, error) {
 	out := cmd.OutOrStdout()
 	fmt.Fprintln(out, "次のフォルダを消します。元には戻せません。")
-	for _, sk := range found.Installed {
-		fmt.Fprintf(out, "  %s\n", sk.Path)
+	for _, a := range found.Agents {
+		fmt.Fprintf(out, "  %s\n", found.ByAgent[a.ID].Path)
 	}
 	fmt.Fprint(out, "消しますか？ [y/N] ")
 
@@ -83,10 +83,11 @@ func remove(found inventory.FoundSkill) error {
 	}
 
 	// 先にフォルダを消すと、途中で失敗したときに、もう一度 remove できない。
-	for _, sk := range found.Installed {
+	for _, a := range found.Agents {
+		dir := found.ByAgent[a.ID].Path
 		// RemoveAll は、フォルダがリンクなら、リンクだけを消す。
-		if err := os.RemoveAll(sk.Path); err != nil {
-			return fmt.Errorf("%s を消し切れませんでした。残ったフォルダは、手で消してください: %w", sk.Path, err)
+		if err := os.RemoveAll(dir); err != nil {
+			return fmt.Errorf("%s を消し切れませんでした。残ったフォルダは、手で消してください: %w", dir, err)
 		}
 	}
 	return nil

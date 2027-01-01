@@ -13,15 +13,16 @@ import (
 
 func TestPrintInfo(t *testing.T) {
 	entry := inventory.FoundSkill{
-		Name: "my-skill",
-		Installed: []inventory.InstalledSkill{
-			{
-				Agent: agent.Agent{ID: agent.IDClaudeCode},
-				Skill: skill.Skill{Path: "/a/my-skill", Meta: skill.Meta{Description: "説明です"}},
+		Name:   "my-skill",
+		Agents: []agent.Agent{{ID: agent.IDClaudeCode}, {ID: agent.IDCodex}},
+		ByAgent: map[string]skill.Skill{
+			agent.IDClaudeCode: {
+				Path: "/a/my-skill",
+				Meta: skill.Meta{Description: "説明です"},
 			},
-			{
-				Agent: agent.Agent{ID: agent.IDCodex},
-				Skill: skill.Skill{Path: "/b/my-skill", MetaErr: errors.New("壊れています")},
+			agent.IDCodex: {
+				Path:    "/b/my-skill",
+				MetaErr: errors.New("壊れています"),
 			},
 		},
 	}

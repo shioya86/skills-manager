@@ -15,8 +15,9 @@ func printInfo(w io.Writer, e inventory.FoundSkill) error {
 	var b strings.Builder
 
 	fmt.Fprintln(&b, e.Name)
-	for _, s := range e.Installed {
-		fmt.Fprintf(&b, "\n%s\n", s.Agent.ID)
+	for _, a := range e.Agents {
+		s := e.ByAgent[a.ID]
+		fmt.Fprintf(&b, "\n%s\n", a.ID)
 		fmt.Fprintf(&b, "  場所: %s\n", s.Path)
 		if s.MetaErr != nil {
 			fmt.Fprintf(&b, "  説明: 読めません（%v）\n", s.MetaErr)
