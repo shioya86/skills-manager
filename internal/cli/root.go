@@ -3,7 +3,7 @@ package cli
 
 import "github.com/spf13/cobra"
 
-const version = "0.1.0-dev"
+const version = "1.0.0"
 
 // NewRootCommand は skm の命令の入口を作る。
 func NewRootCommand() *cobra.Command {
