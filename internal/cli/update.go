@@ -34,7 +34,7 @@ func newUpdateCommand() *cobra.Command {
 		if err != nil {
 			return err
 		}
-		c, path, err := readCatalog()
+		c, err := readCatalog()
 		if err != nil {
 			return err
 		}
@@ -84,7 +84,7 @@ func newUpdateCommand() *cobra.Command {
 			return err
 		}
 
-		if err := update(found, agents, latest, c, path); err != nil {
+		if err := update(found, agents, latest, c); err != nil {
 			return err
 		}
 		_, err = fmt.Fprintf(out, "%s を更新しました（%s）\n", found.Name, joinIDs(agents))
@@ -140,7 +140,7 @@ func confirmUpdate(cmd *cobra.Command) (bool, error) {
 }
 
 // update は、スキルを最新の版に置き換え、台帳のハッシュを書き直す。前の中身は消える。
-func update(found inventory.FoundSkill, agents []agent.Agent, latest latestVersion, c *catalog.Catalog, catalogPath string) error {
+func update(found inventory.FoundSkill, agents []agent.Agent, latest latestVersion, c *catalog.Catalog) error {
 	for _, a := range agents {
 		dir := found.ByAgent[a.ID].Path
 		if err := os.RemoveAll(dir); err != nil {
@@ -155,5 +155,5 @@ func update(found inventory.FoundSkill, agents []agent.Agent, latest latestVersi
 
 	// 先に書くと、置き換えに失敗したものが、次から最新と見なされる。
 	c.Skills[found.Name] = catalog.ManagedSkill{Source: c.Skills[found.Name].Source, ContentHash: latest.hash}
-	return c.Save(catalogPath)
+	return saveCatalog(c)
 }
