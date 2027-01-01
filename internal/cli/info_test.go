@@ -12,13 +12,9 @@ import (
 )
 
 func TestPrintInfo(t *testing.T) {
-	agents := []agent.Agent{
-		{ID: agent.IDClaudeCode},
-		{ID: "not-installed"}, // このスキルが置かれていないエージェント
-		{ID: agent.IDCodex},
-	}
 	entry := inventory.FoundSkill{
-		Name: "my-skill",
+		Name:   "my-skill",
+		Agents: []agent.Agent{{ID: agent.IDClaudeCode}, {ID: agent.IDCodex}},
 		ByAgent: map[string]skill.Skill{
 			agent.IDClaudeCode: {
 				Path: "/a/my-skill",
@@ -32,7 +28,7 @@ func TestPrintInfo(t *testing.T) {
 	}
 
 	var buf bytes.Buffer
-	require.NoError(t, printInfo(&buf, entry, agents))
+	require.NoError(t, printInfo(&buf, entry))
 
 	want := `my-skill
 

@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/shioya86/skills-manager/internal/agent"
 	"github.com/shioya86/skills-manager/internal/catalog"
 	"github.com/shioya86/skills-manager/internal/inventory"
 	"github.com/shioya86/skills-manager/internal/remote"
@@ -30,7 +29,7 @@ func newUpdateCommand() *cobra.Command {
 	cmd.Flags().BoolVar(&force, "force", false, "手元の変更を捨てて、GitHub にある版にする")
 
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
-		found, agents, err := findSkill(args[0])
+		found, err := findSkill(args[0])
 		if err != nil {
 			return err
 		}
@@ -84,10 +83,10 @@ func newUpdateCommand() *cobra.Command {
 			return err
 		}
 
-		if err := update(found, agents, latest, c); err != nil {
+		if err := update(found, latest, c); err != nil {
 			return err
 		}
-		_, err = fmt.Fprintf(out, "%s を更新しました（%s）\n", found.Name, joinIDs(agents))
+		_, err = fmt.Fprintf(out, "%s を更新しました（%s）\n", found.Name, joinIDs(found.Agents))
 		return err
 	}
 	return cmd
@@ -140,8 +139,8 @@ func confirmUpdate(cmd *cobra.Command) (bool, error) {
 }
 
 // update は、スキルを最新の版に置き換え、台帳のハッシュを書き直す。前の中身は消える。
-func update(found inventory.FoundSkill, agents []agent.Agent, latest latestVersion, c *catalog.Catalog) error {
-	for _, a := range agents {
+func update(found inventory.FoundSkill, latest latestVersion, c *catalog.Catalog) error {
+	for _, a := range found.Agents {
 		dir := found.ByAgent[a.ID].Path
 		if err := os.RemoveAll(dir); err != nil {
 			return fmt.Errorf("%s を置き換えられません: %w", dir, err)

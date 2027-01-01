@@ -5,23 +5,18 @@ import (
 	"io"
 	"strings"
 
-	"github.com/shioya86/skills-manager/internal/agent"
 	"github.com/shioya86/skills-manager/internal/inventory"
 	"github.com/spf13/cobra"
 )
 
 // printInfo は、スキル 1 つの詳細を w に書く。
-// 置き場所と説明はエージェントごとに違うことがあるため、agents の順にすべて並べる。
-func printInfo(w io.Writer, e inventory.FoundSkill, agents []agent.Agent) error {
+// 置き場所と説明はエージェントごとに違うことがあるため、すべて並べる。
+func printInfo(w io.Writer, e inventory.FoundSkill) error {
 	var b strings.Builder
 
 	fmt.Fprintln(&b, e.Name)
-	for _, a := range agents {
-		s, ok := e.ByAgent[a.ID]
-		if !ok {
-			continue
-		}
-
+	for _, a := range e.Agents {
+		s := e.ByAgent[a.ID]
 		fmt.Fprintf(&b, "\n%s\n", a.ID)
 		fmt.Fprintf(&b, "  場所: %s\n", s.Path)
 		if s.MetaErr != nil {
@@ -41,12 +36,12 @@ func newInfoCommand() *cobra.Command {
 		Short: "スキルの詳細を表示する",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			found, agents, err := findSkill(args[0])
+			found, err := findSkill(args[0])
 			if err != nil {
 				return err
 			}
 
-			return printInfo(cmd.OutOrStdout(), found, agents)
+			return printInfo(cmd.OutOrStdout(), found)
 		},
 	}
 }

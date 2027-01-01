@@ -53,28 +53,19 @@ func saveCatalog(c *catalog.Catalog) error {
 	return c.Save(path)
 }
 
-// findSkill は、名前の合うスキルと、それが入っているエージェントを返す。なければエラーを返す。
-func findSkill(name string) (inventory.FoundSkill, []agent.Agent, error) {
-	agents, skills, err := load()
+// findSkill は、名前の合うスキルを返す。なければエラーを返す。
+func findSkill(name string) (inventory.FoundSkill, error) {
+	_, skills, err := load()
 	if err != nil {
-		return inventory.FoundSkill{}, nil, err
+		return inventory.FoundSkill{}, err
 	}
 
 	for _, found := range skills {
-		if found.Name != name {
-			continue
+		if found.Name == name {
+			return found, nil
 		}
-
-		var installed []agent.Agent
-		for _, a := range agents {
-			if _, ok := found.ByAgent[a.ID]; ok {
-				installed = append(installed, a)
-			}
-		}
-		return found, installed, nil
 	}
-
-	return inventory.FoundSkill{}, nil, fmt.Errorf("スキル %q が見つかりません", name)
+	return inventory.FoundSkill{}, fmt.Errorf("スキル %q が見つかりません", name)
 }
 
 func joinIDs(agents []agent.Agent) string {

@@ -24,10 +24,12 @@ func TestCollect(t *testing.T) {
 	require.Len(t, got, 2)
 
 	require.Equal(t, "alone", got[0].Name)
+	require.Equal(t, []agent.Agent{claude}, got[0].Agents)
 	require.Contains(t, got[0].ByAgent, agent.IDClaudeCode)
 	require.NotContains(t, got[0].ByAgent, agent.IDCodex)
 
 	require.Equal(t, "shared", got[1].Name)
+	require.Equal(t, []agent.Agent{claude, codex}, got[1].Agents)
 	require.Contains(t, got[1].ByAgent, agent.IDClaudeCode)
 	require.Contains(t, got[1].ByAgent, agent.IDCodex)
 }

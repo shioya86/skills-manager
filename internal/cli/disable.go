@@ -3,7 +3,6 @@ package cli
 import (
 	"fmt"
 
-	"github.com/shioya86/skills-manager/internal/agent"
 	"github.com/shioya86/skills-manager/internal/inventory"
 	"github.com/spf13/cobra"
 )
@@ -14,29 +13,29 @@ func newDisableCommand() *cobra.Command {
 		Short: "スキルをオフにする",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			found, agents, err := findSkill(args[0])
+			found, err := findSkill(args[0])
 			if err != nil {
 				return err
 			}
 
-			if err := disable(found, agents); err != nil {
+			if err := disable(found); err != nil {
 				return err
 			}
-			_, err = fmt.Fprintf(cmd.OutOrStdout(), "%s をオフにしました（%s）\n", found.Name, joinIDs(agents))
+			_, err = fmt.Fprintf(cmd.OutOrStdout(), "%s をオフにしました（%s）\n", found.Name, joinIDs(found.Agents))
 			return err
 		},
 	}
 }
 
-// disable は、agents の設定で、スキルをオフにする。
-func disable(found inventory.FoundSkill, agents []agent.Agent) error {
+// disable は、入っているすべてのエージェントの設定で、スキルをオフにする。
+func disable(found inventory.FoundSkill) error {
 	// 読めない設定があるときに片方だけ変わらないよう、先に全部読む。
-	settingsByAgent, err := loadSettings(agents)
+	settingsByAgent, err := loadSettings(found.Agents)
 	if err != nil {
 		return err
 	}
 
-	for _, a := range agents {
+	for _, a := range found.Agents {
 		s, sk := settingsByAgent[a.ID], found.ByAgent[a.ID]
 		if s.IsDisabled(sk) {
 			continue
